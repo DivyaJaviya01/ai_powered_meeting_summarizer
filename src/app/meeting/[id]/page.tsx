@@ -50,79 +50,85 @@ export default function MeetingDetailsPage() {
 
   useEffect(() => {
     if (typeof id !== 'string') {
-        setLoading(false);
-        return;
-    };
-    
-    try {
-      const savedMeetings = localStorage.getItem('meetings');
-      if (savedMeetings) {
-        const meetings: Meeting[] = JSON.parse(savedMeetings);
-        const currentMeeting = meetings.find(m => m.id === id);
-        if (currentMeeting) {
-            // Ensure data structures are initialized
-            const sanitizedMeeting = {
-                ...currentMeeting,
-                actionItems: (currentMeeting.actionItems || []).map((item): ActionItem => 
-                    typeof item === 'string' 
-                    ? { id: crypto.randomUUID(), text: item, status: 'Pending', priority: 'Medium' }
-                    : { ...item, id: item.id || crypto.randomUUID(), status: item.status || 'Pending', priority: item.priority || 'Medium' }
-                ),
-                manualNodes: currentMeeting.manualNodes || [],
-                assignments: currentMeeting.assignments || {},
-                dueDates: currentMeeting.dueDates || {},
-            };
-            setMeeting(sanitizedMeeting);
-            setEditableActionItems(sanitizedMeeting.actionItems);
-        } else {
-            toast({ title: "Meeting not found", variant: "destructive" });
-            router.push('/dashboard');
-        }
-      }
-    } catch (error) {
-      console.error("Failed to load meeting from localStorage", error);
-      toast({ title: "Failed to load meeting", variant: "destructive" });
-      router.push('/dashboard');
-    } finally {
       setLoading(false);
+      return;
     }
+    async function fetchMeeting() {
+      try {
+        const res = await fetch(`/api/meetings/${id}`);
+        const data = await res.json();
+        if (res.ok) {
+          let parsedManualNodes: ManualNode[] = [];
+          try {
+            parsedManualNodes = data.manualNotes ? JSON.parse(data.manualNotes) : [];
+          } catch (err) {
+            console.error('Failed to parse manual notes', err);
+          }
+          const meetingWithNotes = { ...data, manualNodes: parsedManualNodes } as Meeting;
+          setMeeting(meetingWithNotes);
+          setEditableActionItems(meetingWithNotes.actionItems);
+        } else {
+          toast({ title: data.error || 'Failed to load meeting', variant: 'destructive' });
+          router.push('/dashboard');
+        }
+      } catch (error) {
+        toast({ title: 'Failed to load meeting', variant: 'destructive' });
+        router.push('/dashboard');
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchMeeting();
   }, [id, router, toast]);
 
-  const saveMeeting = (updatedMeeting: Meeting) => {
+  const saveMeeting = async (updatedMeeting: Meeting) => {
+    if (typeof id !== 'string') return;
     try {
-      const savedMeetingsRaw = localStorage.getItem('meetings');
-      let meetings: Meeting[] = savedMeetingsRaw ? JSON.parse(savedMeetingsRaw) : [];
-      const meetingIndex = meetings.findIndex(m => m.id === updatedMeeting.id);
-      
-      if (meetingIndex !== -1) {
-        meetings[meetingIndex] = updatedMeeting;
-        localStorage.setItem('meetings', JSON.stringify(meetings));
-        setMeeting(updatedMeeting);
-      }
-    } catch (error) {
-      console.error("Could not save meeting to localStorage", error);
-      toast({
-        title: "Failed to save changes",
-        description: "An error occurred while saving the updated meeting.",
-        variant: "destructive",
+      const res = await fetch(`/api/meetings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: updatedMeeting.title,
+          transcript: updatedMeeting.transcript,
+          summary: updatedMeeting.summary,
+          participants: updatedMeeting.participants,
+          manualNotes: JSON.stringify(updatedMeeting.manualNodes || []),
+          actionItems: updatedMeeting.actionItems,
+        }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: data.error || 'Failed to save changes', variant: 'destructive' });
+        return;
+      }
+      // Ensure manual notes array is set from response (parse back)
+      let parsedManualNodes: ManualNode[] = [];
+      try {
+        parsedManualNodes = data.meeting.manualNotes ? JSON.parse(data.meeting.manualNotes) : [];
+      } catch (err) {
+        console.error('Failed to parse manual notes', err);
+      }
+      setMeeting({ ...data.meeting, manualNodes: parsedManualNodes });
+    } catch (error) {
+      console.error('Could not save meeting', error);
+      toast({ title: 'Failed to save changes', variant: 'destructive' });
     }
   };
 
-  const deleteMeeting = () => {
-    if (!meeting) return;
+  const deleteMeeting = async () => {
+    if (typeof id !== 'string') return;
     try {
-        const savedMeetings = localStorage.getItem('meetings');
-        if (savedMeetings) {
-            let meetings: Meeting[] = JSON.parse(savedMeetings);
-            meetings = meetings.filter(m => m.id !== meeting.id);
-            localStorage.setItem('meetings', JSON.stringify(meetings));
-            toast({ title: "Meeting Deleted" });
-            router.push('/dashboard');
-        }
+      const res = await fetch(`/api/meetings/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        toast({ title: data.error || 'Failed to delete meeting', variant: 'destructive' });
+        return;
+      }
+      toast({ title: 'Meeting Deleted' });
+      router.push('/dashboard');
     } catch (error) {
-        console.error("Failed to delete meeting from localStorage", error);
-        toast({ title: "Failed to delete meeting", variant: "destructive" });
+      console.error('Failed to delete meeting', error);
+      toast({ title: 'Failed to delete meeting', variant: 'destructive' });
     }
   };
 
@@ -193,25 +199,24 @@ export default function MeetingDetailsPage() {
     setIsEditingActionItems(false);
   };
 
-  const handleAssign = (actionItemId: string, assignee: string) => {
+  const handleAssign = async (actionItemId: string, assignee: string) => {
     if (!meeting) return;
-    const newAssignments = { ...meeting.assignments, [actionItemId]: assignee };
-    const updatedMeeting = { ...meeting, assignments: newAssignments };
-    saveMeeting(updatedMeeting);
+    const updatedActionItems = meeting.actionItems.map(item =>
+      item.id === actionItemId ? { ...item, assignee } : item
+    );
+    const updatedMeeting = { ...meeting, actionItems: updatedActionItems };
+    await saveMeeting(updatedMeeting);
     toast({ title: `Assigned to ${assignee}` });
   };
 
-  const handleDueDateChange = (actionItemId: string, date: string | undefined) => {
-     if (!meeting) return;
-     const newDueDates = { ...meeting.dueDates };
-     if (date) {
-        newDueDates[actionItemId] = date;
-     } else {
-        delete newDueDates[actionItemId];
-     }
-     const updatedMeeting = { ...meeting, dueDates: newDueDates };
-     saveMeeting(updatedMeeting);
-     toast({ title: "Due date updated" });
+  const handleDueDateChange = async (actionItemId: string, date: string | undefined) => {
+    if (!meeting) return;
+    const updatedActionItems = meeting.actionItems.map(item =>
+      item.id === actionItemId ? { ...item, dueDate: date } : item
+    );
+    const updatedMeeting = { ...meeting, actionItems: updatedActionItems };
+    await saveMeeting(updatedMeeting);
+    toast({ title: 'Due date updated' });
   };
 
 
@@ -407,8 +412,8 @@ export default function MeetingDetailsPage() {
                          <ul className="space-y-3">
                           {meeting.actionItems && meeting.actionItems.length > 0 ? (
                               meeting.actionItems.map((item) => {
-                                const assignee = meeting.assignments?.[item.id];
-                                const dueDate = meeting.dueDates?.[item.id];
+                                const assignee = item.assignee;
+                                const dueDate = item.dueDate;
                                 return (
                                   <li
                                     key={item.id}

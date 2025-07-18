@@ -38,22 +38,37 @@ export default function DashboardPage() {
   }, [router]);
 
   useEffect(() => {
-    try {
-      const savedMeetings = localStorage.getItem('meetings');
-      if (savedMeetings) {
-        setMeetings(JSON.parse(savedMeetings));
+    async function fetchMeetings() {
+      try {
+        const res = await fetch('/api/meetings');
+        const data = await res.json();
+        if (res.ok) {
+          setMeetings(data.meetings);
+        } else {
+          console.error(data.error);
+        }
+      } catch (error) {
+        console.error('Failed to fetch meetings', error);
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to load meetings from localStorage", error);
-    } finally {
-      setLoading(false);
     }
+    fetchMeetings();
   }, []);
 
-  const deleteMeeting = (id: string) => {
-    const updatedMeetings = meetings.filter(m => m.id !== id);
-    setMeetings(updatedMeetings);
-    localStorage.setItem('meetings', JSON.stringify(updatedMeetings));
+  const deleteMeeting = async (id: string) => {
+    try {
+      const res = await fetch(`/api/meetings/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (!res.ok) {
+        console.error(data.error || 'Failed to delete meeting');
+        return;
+      }
+      // Optimistically update UI
+      setMeetings(prev => prev.filter(m => m.id !== id));
+    } catch (error) {
+      console.error('Failed to delete meeting', error);
+    }
   }
 
   const downloadReport = (meeting: Meeting) => {

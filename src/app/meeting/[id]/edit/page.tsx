@@ -32,27 +32,34 @@ export default function EditMeetingPage() {
       setLoading(false);
       return;
     }
-    try {
-      const savedMeetings = localStorage.getItem('meetings');
-      if (savedMeetings) {
-        const meetings: Meeting[] = JSON.parse(savedMeetings);
-        const currentMeeting = meetings.find(m => m.id === id);
-        if (currentMeeting) {
-          setMeeting(currentMeeting);
-          setTitle(currentMeeting.title);
-          setTranscript(currentMeeting.transcript);
+    async function fetchMeeting() {
+      try {
+        const res = await fetch(`/api/meetings/${id}`);
+        const data = await res.json();
+        if (res.ok) {
+          let parsedManualNodes: Meeting['manualNodes'] = [];
+          try {
+            parsedManualNodes = data.manualNotes ? JSON.parse(data.manualNotes) : [];
+          } catch (err) {
+            console.error('Failed to parse manual notes', err);
+          }
+          const meetingObj: Meeting = { ...data, manualNodes: parsedManualNodes };
+          setMeeting(meetingObj);
+          setTitle(meetingObj.title);
+          setTranscript(meetingObj.transcript);
         } else {
-          toast({ title: "Meeting not found", variant: "destructive" });
+          toast({ title: data.error || 'Failed to load meeting', variant: 'destructive' });
           router.push('/dashboard');
         }
+      } catch (error) {
+        console.error('Failed to load meeting', error);
+        toast({ title: 'Failed to load meeting', variant: 'destructive' });
+        router.push('/dashboard');
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to load meeting from localStorage", error);
-      toast({ title: "Failed to load meeting", variant: "destructive" });
-      router.push('/dashboard');
-    } finally {
-      setLoading(false);
     }
+    fetchMeeting();
   }, [id, router, toast]);
 
   const handleSaveChanges = async () => {
@@ -79,37 +86,36 @@ export default function EditMeetingPage() {
     }
 
     try {
-      const savedMeetingsRaw = localStorage.getItem('meetings');
-      let meetings: Meeting[] = savedMeetingsRaw ? JSON.parse(savedMeetingsRaw) : [];
-      
-      const meetingIndex = meetings.findIndex(m => m.id === id);
-      
-      if (meetingIndex !== -1 && result.summary && result.actionItems) {
-        meetings[meetingIndex] = {
-          ...meetings[meetingIndex],
-          title: title,
-          transcript: transcript,
-          summary: result.summary,
-          actionItems: result.actionItems.map(item => ({
-              id: crypto.randomUUID(),
-              text: item.text,
-              status: 'Pending',
-              priority: 'Medium',
-              assignee: item.assignee,
-          })),
-           assignments: result.actionItems.reduce((acc, item) => {
-              if (item.assignee) {
-                acc[crypto.randomUUID()] = item.assignee;
-              }
-              return acc;
-            }, {} as Record<string, string>),
-        };
-        localStorage.setItem('meetings', JSON.stringify(meetings));
-        toast({ title: "Meeting Updated Successfully" });
-        router.push(`/meeting/${id}`);
-      } else {
-         throw new Error("Could not find meeting to update or analysis failed.");
+      if (!result.summary || !result.actionItems) {
+        throw new Error('Analysis did not return expected data');
       }
+
+      const res = await fetch(`/api/meetings/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          transcript,
+          summary: result.summary,
+          participants: meeting.participants,
+          manualNotes: JSON.stringify(meeting.manualNodes || []),
+          actionItems: result.actionItems.map(item => ({
+            text: item.text,
+            assignee: item.assignee,
+            status: 'Pending',
+            priority: 'Medium',
+            dueDate: undefined,
+          })),
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || 'Failed to update meeting');
+      }
+
+      toast({ title: 'Meeting Updated Successfully' });
+      router.push(`/meeting/${id}`);
     } catch (error) {
        console.error("Could not save meeting to localStorage", error);
        toast({

@@ -40,59 +40,54 @@ export default function TasksPage() {
   const [priorityFilter, setPriorityFilter] = useState<ActionItemPriority[]>([]);
 
   useEffect(() => {
-    try {
-      const savedMeetings = localStorage.getItem('meetings');
-      if (savedMeetings) {
-        const meetings: Meeting[] = JSON.parse(savedMeetings);
-        const enrichedTasks: EnrichedActionItem[] = meetings.flatMap(meeting =>
-          (meeting.actionItems || []).map(item => ({
-            ...item,
-            id: item.id || crypto.randomUUID(), // Ensure ID exists
-            meetingId: meeting.id,
-            meetingTitle: meeting.title,
-            assignee: meeting.assignments?.[item.id],
-            dueDate: meeting.dueDates?.[item.id],
-            // Ensure backward compatibility
-            priority: item.priority || 'Medium',
-            status: item.status || 'Pending',
-          }))
-        );
-        setAllTasks(enrichedTasks);
+    async function fetchTasks() {
+      try {
+        const res = await fetch('/api/meetings');
+        const data = await res.json();
+        if (res.ok) {
+          const meetings: Meeting[] = data.meetings;
+          const enrichedTasks: EnrichedActionItem[] = meetings.flatMap(meeting =>
+            (meeting.actionItems || []).map(item => ({
+              ...item,
+              meetingId: String(meeting.id),
+              meetingTitle: meeting.title,
+              assignee: item.assignee,
+              dueDate: item.dueDate,
+              priority: item.priority || 'Medium',
+              status: item.status || 'Pending',
+            }))
+          );
+          setAllTasks(enrichedTasks);
+        } else {
+          console.error(data.error);
+        }
+      } catch (error) {
+        console.error('Failed to fetch meetings', error);
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      console.error("Failed to load meetings from localStorage", error);
-    } finally {
-      setLoading(false);
     }
+    fetchTasks();
   }, []);
 
-  const saveTaskUpdate = (updatedTask: EnrichedActionItem) => {
+  const saveTaskUpdate = async (updatedTask: EnrichedActionItem) => {
     try {
-      const savedMeetingsRaw = localStorage.getItem('meetings');
-      let meetings: Meeting[] = savedMeetingsRaw ? JSON.parse(savedMeetingsRaw) : [];
-      
-      const meetingIndex = meetings.findIndex(m => m.id === updatedTask.meetingId);
-      if (meetingIndex === -1) return;
+      // Optimistically update UI
+      setAllTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t));
 
-      const meeting = meetings[meetingIndex];
-      const taskIndex = meeting.actionItems.findIndex(t => t.id === updatedTask.id);
-      if (taskIndex === -1) return;
+      // Persist to backend by updating the parent meeting
+      const tasksForMeeting = allTasks.filter(t => t.meetingId === updatedTask.meetingId).map(t => (
+        t.id === updatedTask.id ? { ...t, status: updatedTask.status, priority: updatedTask.priority } : t
+      ));
 
-      // Update the action item in the meeting
-      meeting.actionItems[taskIndex] = {
-        ...meeting.actionItems[taskIndex],
-        status: updatedTask.status,
-        priority: updatedTask.priority,
-      };
-
-      meetings[meetingIndex] = meeting;
-      localStorage.setItem('meetings', JSON.stringify(meetings));
-      
-      // Update local state
-      setAllTasks(prevTasks => prevTasks.map(task => task.id === updatedTask.id ? updatedTask : task));
+      await fetch(`/api/meetings/${updatedTask.meetingId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actionItems: tasksForMeeting }),
+      });
 
     } catch (error) {
-      console.error("Failed to save task update", error);
+      console.error('Failed to save task update', error);
     }
   };
 

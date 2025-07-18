@@ -69,6 +69,7 @@ export interface ActionItem {
   status: ActionItemStatus;
   priority: ActionItemPriority;
   assignee?: string;
+  dueDate?: string; // ISO string
 }
 
 export interface ManualNode {
