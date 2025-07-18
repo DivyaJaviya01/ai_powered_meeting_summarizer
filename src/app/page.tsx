@@ -83,26 +83,30 @@ export default function Home() {
         return { ...prev, dueDates: newDueDates };
     });
   };
-  const saveMeetingToLocalStorage = () => {
+  const saveMeetingToDatabase = async () => {
     if (!analysisResult) return;
     try {
-      const existingMeetingsRaw = localStorage.getItem('meetings');
-      let existingMeetings: Meeting[] = existingMeetingsRaw ? JSON.parse(existingMeetingsRaw) : [];
-      const newMeeting: Meeting = {
-        id: Date.now().toString(),
-        createdAt: new Date().toISOString(),
-        title: title,
-        transcript: analysisResult.transcript,
-        summary: analysisResult.summary,
-        actionItems: analysisResult.actionItems,
-        participants: analysisResult.participants,
-        assignments: analysisResult.assignments,
-        dueDates: analysisResult.dueDates,
-      };
-      existingMeetings.unshift(newMeeting);
-      localStorage.setItem('meetings', JSON.stringify(existingMeetings));
+      const res = await fetch('/api/meetings/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          transcript: analysisResult.transcript,
+          summary: analysisResult.summary,
+          participants,
+          actionItems: analysisResult.actionItems,
+          manualNotes: null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to save meeting');
+        return;
+      }
+      alert('Meeting saved to dashboard');
+      router.push('/dashboard');
     } catch (error) {
-      // Optionally handle error
+      alert('Failed to save meeting');
     }
   };
   const handleSaveActionItems = (newActionItems: ActionItem[]) => {
@@ -192,7 +196,7 @@ export default function Home() {
               isEditingActionItems={isEditingActionItems}
               setIsEditingActionItems={setIsEditingActionItems}
               onSaveActionItems={handleSaveActionItems}
-              onSaveMeeting={saveMeetingToLocalStorage}
+              onSaveMeeting={saveMeetingToDatabase}
             />
           </div>
         </main>

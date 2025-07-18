@@ -23,3 +23,26 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt @default(now())
 }
+
+model Meeting {
+  id          Int          @id @default(autoincrement())
+  title       String
+  transcript  String   @db.LongText
+  summary     String   @db.LongText
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt @default(now())
+  participants Json?
+  actionItems ActionItem[]
+  manualNotes String?      @db.LongText
+}
+
+model ActionItem {
+  id         Int      @id @default(autoincrement())
+  text       String
+  assignee   String?
+  dueDate    DateTime?
+  status     String   @default("Pending")
+  priority   String   @default("Medium")
+  meeting    Meeting  @relation(fields: [meetingId], references: [id])
+  meetingId  Int
+}

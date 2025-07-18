@@ -157,7 +157,7 @@ export default function ProfilePage() {
       setIsChangingPassword(false);
       return;
     }
-    if (newPassword.length < 6) {
+    if (newPassword.length < 8) {
       toast({ title: 'New password must be at least 6 characters', variant: 'destructive' });
       setIsChangingPassword(false);
       return;

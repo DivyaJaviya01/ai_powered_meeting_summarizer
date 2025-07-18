@@ -52,17 +52,50 @@ export async function POST(req: NextRequest) {
     if (!token) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: number, email: string };
+
+    // Verify JWT token with proper error handling
+    let decoded: { userId: number, email: string };
+    try {
+      decoded = jwt.verify(token, JWT_SECRET) as { userId: number, email: string };
+    } catch (jwtError) {
+      // JWT verification failed - token is invalid/expired
+      return NextResponse.json({ error: 'Invalid or expired token' }, { status: 401 });
+    }
+
+    // Validate decoded token structure
+    if (!decoded.userId || typeof decoded.userId !== 'number') {
+      return NextResponse.json({ error: 'Invalid token payload' }, { status: 401 });
+    }
+
     const { currentPassword, newPassword } = await req.json();
+    
+    // Input validation
     if (!currentPassword || !newPassword) {
       return NextResponse.json({ error: 'Current and new password are required' }, { status: 400 });
     }
+
+    // Validate input types
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string') {
+      return NextResponse.json({ error: 'Passwords must be strings' }, { status: 400 });
+    }
+
     const result = await changeUserPassword(decoded.userId, currentPassword, newPassword);
+    
     if (result.error) {
       return NextResponse.json({ error: result.error }, { status: result.status });
     }
+
     return NextResponse.json({ message: result.message });
+    
   } catch (error) {
-    return NextResponse.json({ error: 'Failed to update password' }, { status: 400 });
+    // Log the actual error for debugging (but don't expose it)
+    console.error('Password change error:', error);
+    
+    // Return appropriate error based on error type
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: 'Invalid JSON in request body' }, { status: 400 });
+    }
+    
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
-} 
+}
