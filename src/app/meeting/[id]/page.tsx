@@ -1,0 +1,413 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { useRouter, useParams } from 'next/navigation';
+import type { Meeting, ActionItem } from '@/app/types';
+import { AppLayout } from '@/components/app-layout';
+import { Header } from '@/components/header';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DatePicker } from '@/components/ui/date-picker';
+import { ArrowLeft, Trash2, Pencil, Download, Plus, Save, CheckCircle2, ListTodo, FileText, ChevronRight } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { useToast } from '@/hooks/use-toast';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+
+export default function MeetingDetailsPage() {
+  const router = useRouter();
+  const params = useParams();
+  const { id } = params;
+  const { toast } = useToast();
+  
+  const [meeting, setMeeting] = useState<Meeting | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const [isEditingActionItems, setIsEditingActionItems] = useState(false);
+  const [editableActionItems, setEditableActionItems] = useState<ActionItem[]>([]);
+  const [newActionItemText, setNewActionItemText] = useState('');
+  
+  useEffect(() => {
+    if (typeof id !== 'string') {
+        setLoading(false);
+        return;
+    };
+    
+    try {
+      const savedMeetings = localStorage.getItem('meetings');
+      if (savedMeetings) {
+        const meetings: Meeting[] = JSON.parse(savedMeetings);
+        const currentMeeting = meetings.find(m => m.id === id);
+        if (currentMeeting) {
+            // Ensure action items are in the new format
+            const sanitizedMeeting = {
+                ...currentMeeting,
+                actionItems: currentMeeting.actionItems.map(item => 
+                    typeof item === 'string' ? { id: crypto.randomUUID(), text: item } : item
+                ),
+                assignments: currentMeeting.assignments || {},
+                dueDates: currentMeeting.dueDates || {},
+            };
+            setMeeting(sanitizedMeeting);
+            setEditableActionItems(sanitizedMeeting.actionItems);
+        } else {
+            toast({ title: "Meeting not found", variant: "destructive" });
+            router.push('/dashboard');
+        }
+      }
+    } catch (error) {
+      console.error("Failed to load meeting from localStorage", error);
+      toast({ title: "Failed to load meeting", variant: "destructive" });
+      router.push('/dashboard');
+    } finally {
+      setLoading(false);
+    }
+  }, [id, router, toast]);
+
+  const saveMeeting = (updatedMeeting: Meeting) => {
+    try {
+      const savedMeetingsRaw = localStorage.getItem('meetings');
+      let meetings: Meeting[] = savedMeetingsRaw ? JSON.parse(savedMeetingsRaw) : [];
+      const meetingIndex = meetings.findIndex(m => m.id === updatedMeeting.id);
+      
+      if (meetingIndex !== -1) {
+        meetings[meetingIndex] = updatedMeeting;
+        localStorage.setItem('meetings', JSON.stringify(meetings));
+        setMeeting(updatedMeeting);
+      }
+    } catch (error) {
+      console.error("Could not save meeting to localStorage", error);
+      toast({
+        title: "Failed to save changes",
+        description: "An error occurred while saving the updated meeting.",
+        variant: "destructive",
+      });
+    }
+  };
+
+
+  const deleteMeeting = () => {
+    if (!meeting) return;
+    try {
+        const savedMeetings = localStorage.getItem('meetings');
+        if (savedMeetings) {
+            let meetings: Meeting[] = JSON.parse(savedMeetings);
+            meetings = meetings.filter(m => m.id !== meeting.id);
+            localStorage.setItem('meetings', JSON.stringify(meetings));
+            toast({ title: "Meeting Deleted" });
+            router.push('/dashboard');
+        }
+    } catch (error) {
+        console.error("Failed to delete meeting from localStorage", error);
+        toast({ title: "Failed to delete meeting", variant: "destructive" });
+    }
+  };
+
+  const downloadTranscript = () => {
+    if (!meeting) return;
+
+    const blob = new Blob([meeting.transcript], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    
+    const fileName = `${meeting.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_transcript.txt`;
+    
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+  
+  const handleActionItemChange = (id: string, newText: string) => {
+    setEditableActionItems(prev => prev.map(item => item.id === id ? { ...item, text: newText } : item));
+  };
+
+  const handleAddNewActionItem = () => {
+    if (newActionItemText.trim() !== '') {
+      const newItem: ActionItem = { id: crypto.randomUUID(), text: newActionItemText.trim() };
+      setEditableActionItems([...editableActionItems, newItem]);
+      setNewActionItemText('');
+    }
+  };
+
+  const handleDeleteActionItem = (id: string) => {
+    setEditableActionItems(editableActionItems.filter((item) => item.id !== id));
+  };
+  
+  const handleAssign = (actionItemId: string, assignee: string) => {
+    if (!meeting) return;
+    const newAssignments = { ...meeting.assignments, [actionItemId]: assignee };
+    const updatedMeeting = { ...meeting, assignments: newAssignments };
+    saveMeeting(updatedMeeting);
+    toast({ title: `Assigned to ${assignee}` });
+  };
+
+  const handleDueDateChange = (actionItemId: string, date: string | undefined) => {
+     if (!meeting) return;
+     const newDueDates = { ...meeting.dueDates };
+     if (date) {
+        newDueDates[actionItemId] = date;
+     } else {
+        delete newDueDates[actionItemId];
+     }
+     const updatedMeeting = { ...meeting, dueDates: newDueDates };
+     saveMeeting(updatedMeeting);
+     toast({ title: "Due date updated" });
+  };
+
+
+  const handleSaveActionItems = () => {
+    if (!meeting) return;
+    const updatedMeeting = { ...meeting, actionItems: editableActionItems };
+    saveMeeting(updatedMeeting);
+    setIsEditingActionItems(false);
+    toast({ title: "Action items updated." });
+  };
+
+  const handleCancelEditActionItems = () => {
+    setEditableActionItems(meeting?.actionItems || []);
+    setIsEditingActionItems(false);
+  };
+
+
+  if (loading) {
+    return <AppLayout><LoadingSkeleton /></AppLayout>;
+  }
+
+  if (!meeting) {
+    return (
+        <AppLayout>
+            <Header />
+            <main className="flex-1 p-4 md:p-8">
+                <div className="max-w-4xl mx-auto text-center">
+                    <h2 className="text-2xl font-bold mb-4">Meeting Not Found</h2>
+                    <p className="text-muted-foreground">The meeting you are looking for does not exist or has been deleted.</p>
+                     <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mt-4">
+                        <ArrowLeft className="mr-2 h-4 w-4" />
+                        Back to Dashboard
+                    </Button>
+                </div>
+            </main>
+        </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <Header />
+      <main className="flex-1 p-4 md:p-8">
+        <div className="max-w-4xl mx-auto">
+           <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4 -ml-4">
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Dashboard
+          </Button>
+          <div className="space-y-6">
+            <Card>
+              <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-4">
+                <div>
+                  <CardTitle className="text-3xl font-headline">{meeting.title}</CardTitle>
+                  <CardDescription>
+                    Meeting from {new Date(meeting.createdAt).toLocaleString()}
+                  </CardDescription>
+                </div>
+                 <div className="flex gap-2">
+                  <Button variant="outline" size="icon" onClick={() => router.push(`/meeting/${id}/edit`)}>
+                    <Pencil className="h-4 w-4" />
+                    <span className="sr-only">Edit</span>
+                  </Button>
+                  <Button variant="destructive" size="icon" onClick={deleteMeeting}>
+                    <Trash2 className="h-4 w-4" />
+                     <span className="sr-only">Delete</span>
+                  </Button>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  <span className="text-sm font-medium text-muted-foreground mr-2">Participants:</span>
+                  {meeting.participants && meeting.participants.length > 0 ? (
+                    meeting.participants.map((p) => (
+                      <Badge key={p} variant="secondary">{p}</Badge>
+                    ))
+                  ) : (
+                    <span className="text-sm text-muted-foreground">No participants listed.</span>
+                  )}
+                </div>
+
+                <Separator className="my-6" />
+
+                <div className="space-y-6">
+                   <div>
+                      <h3 className="text-xl font-semibold flex items-center gap-2 mb-4">
+                        <FileText className="h-5 w-5 text-primary" />
+                        Meeting Summary
+                      </h3>
+                      <p className="text-muted-foreground whitespace-pre-wrap">{meeting.summary}</p>
+                    </div>
+
+                  <div>
+                     <div className="flex items-center justify-between mb-4">
+                       <h3 className="text-xl font-semibold flex items-center gap-2">
+                        <ListTodo className="h-5 w-5 text-primary" />
+                        Action Items
+                      </h3>
+                      {!isEditingActionItems ? (
+                         <Button variant="outline" size="sm" onClick={() => setIsEditingActionItems(true)}>
+                          <Pencil className="mr-2 h-4 w-4" />
+                          Edit
+                        </Button>
+                      ) : (
+                        <div className="flex gap-2">
+                           <Button variant="ghost" size="sm" onClick={handleCancelEditActionItems}>
+                             Cancel
+                           </Button>
+                           <Button variant="default" size="sm" onClick={handleSaveActionItems}>
+                             <Save className="mr-2 h-4 w-4" />
+                             Save
+                           </Button>
+                        </div>
+                      )}
+                    </div>
+                     <div>
+                      {isEditingActionItems ? (
+                          <div className="space-y-2">
+                            {editableActionItems.map((item) => (
+                               <div key={item.id} className="flex items-center gap-2">
+                                  <Input 
+                                    value={item.text}
+                                    onChange={(e) => handleActionItemChange(item.id, e.target.value)}
+                                    className="flex-grow"
+                                  />
+                                   <Button variant="destructive" size="icon" onClick={() => handleDeleteActionItem(item.id)}>
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                               </div>
+                            ))}
+                            <div className="flex items-center gap-2 pt-2">
+                               <Input 
+                                value={newActionItemText}
+                                onChange={(e) => setNewActionItemText(e.target.value)}
+                                placeholder="Add a new action item..."
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        handleAddNewActionItem();
+                                    }
+                                }}
+                               />
+                                <Button size="icon" onClick={handleAddNewActionItem}>
+                                  <Plus className="h-4 w-4" />
+                                </Button>
+                            </div>
+                          </div>
+                      ) : (
+                         <ul className="space-y-3">
+                          {meeting.actionItems && meeting.actionItems.length > 0 ? (
+                              meeting.actionItems.map((item) => {
+                                const assignee = meeting.assignments?.[item.id];
+                                const dueDate = meeting.dueDates?.[item.id];
+                                return (
+                                  <li
+                                    key={item.id}
+                                    className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 p-4 bg-secondary/30 dark:bg-secondary/10 rounded-lg"
+                                  >
+                                    <div className="flex items-start gap-3 flex-1">
+                                       {assignee ? (
+                                        <CheckCircle2 className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
+                                      ) : (
+                                        <ChevronRight className="h-5 w-5 text-muted-foreground mt-0.5 shrink-0" />
+                                      )}
+                                      <div className="flex-1">
+                                        <p className="text-foreground leading-relaxed">{item.text}</p>
+                                        {(assignee || dueDate) && (
+                                          <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                                            {assignee && <div>Assigned to: {assignee}</div>}
+                                            {dueDate && <div>Due: {new Date(dueDate).toLocaleDateString()}</div>}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    <div className="flex items-center gap-2 pl-8 sm:pl-0 sm:self-center flex-wrap">
+                                      <DatePicker 
+                                        date={dueDate ? new Date(dueDate) : undefined}
+                                        onDateChange={(d) => handleDueDateChange(item.id, d?.toISOString())}
+                                      />
+                                      <Select
+                                        onValueChange={(value) => handleAssign(item.id, value)}
+                                        value={assignee || ""}
+                                        disabled={!meeting.participants || meeting.participants.length === 0}
+                                      >
+                                        <SelectTrigger className="w-[180px] bg-background text-xs h-8">
+                                          <SelectValue placeholder="Assign to..." />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {(meeting.participants || []).map((p) => (
+                                            <SelectItem key={p} value={p}>
+                                              {p}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                    </div>
+                                  </li>
+                                )
+                              })
+                          ) : (
+                            <p className="text-muted-foreground text-sm italic pl-4">No action items were identified.</p>
+                          )}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <Accordion type="single" collapsible className="w-full">
+                    <AccordionItem value="transcript">
+                      <AccordionTrigger className="text-xl font-semibold flex items-center gap-2 hover:no-underline">
+                        <FileText className="h-5 w-5 text-primary" />
+                        Full Transcript
+                      </AccordionTrigger>
+                      <AccordionContent>
+                         <div className="max-h-60 overflow-y-auto rounded-md border bg-secondary/30 p-4">
+                           <p className="text-muted-foreground whitespace-pre-wrap">{meeting.transcript}</p>
+                         </div>
+                         <Button variant="outline" size="sm" onClick={downloadTranscript} className="mt-4">
+                          <Download className="mr-2 h-4 w-4" />
+                           Download Transcript
+                         </Button>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </main>
+    </AppLayout>
+  );
+}
+
+function LoadingSkeleton() {
+  return (
+    <div className="p-4 md:p-8 max-w-4xl mx-auto">
+       <Skeleton className="h-8 w-40 mb-4" />
+       <Card>
+        <CardHeader>
+          <Skeleton className="h-10 w-3/4" />
+          <Skeleton className="h-5 w-1/2 mt-2" />
+        </CardHeader>
+        <CardContent className="space-y-6 pt-6">
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-48 w-full" />
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
