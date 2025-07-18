@@ -155,8 +155,8 @@ export function MeetingResults({
              <div>
              {isEditingActionItems ? (
                  <div className="space-y-2">
-                    {editableActionItems.map((item) => (
-                       <div key={item.id} className="flex items-center gap-2">
+                    {editableActionItems.map((item, idx) => (
+                       <div key={item.id || `${item.text}-${idx}`} className="flex items-center gap-2">
                           <Input 
                             value={item.text}
                             onChange={(e) => handleActionItemTextChange(item.id, e.target.value)}
@@ -225,8 +225,8 @@ export function MeetingResults({
                               <SelectValue placeholder="Assign to..." />
                             </SelectTrigger>
                             <SelectContent>
-                              {participants.map((p) => (
-                                <SelectItem key={p} value={p}>
+                              {participants.map((p, idx) => (
+                                <SelectItem key={p || idx} value={p}>
                                   {p}
                                 </SelectItem>
                               ))}

@@ -27,6 +27,9 @@ Each action item should be clear, concise, and actionable.
 {{#if participants}}
 The following people were in the meeting: {{#each participants}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}.
 If an action item is clearly directed at one of these participants, set the 'assignee' field to that participant's name.
+- Use context and pronouns (e.g., "you", "he", "she") to infer the responsible participant if possible.
+- Match common name variants or nicknames to the participants list.
+- If a participant is mentioned by first name only, match to the full name in the list if possible.
 If it is not clear who the assignee should be, leave the 'assignee' field empty.
 Do not assign tasks to people not in the participants list.
 {{/if}}

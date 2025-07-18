@@ -65,22 +65,22 @@ export default function Home() {
   const handleAssign = (actionItemId: string, assignee: string) => {
     if (!analysisResult) return;
     setAnalysisResult(prev => {
-      if (!prev) return null;
-      const newAssignments = { ...prev.assignments, [actionItemId]: assignee };
-      return { ...prev, assignments: newAssignments };
+        if (!prev) return null;
+        const newAssignments = { ...prev.assignments, [actionItemId]: assignee };
+        return { ...prev, assignments: newAssignments };
     });
   };
   const handleDueDateChange = (actionItemId: string, dueDate: string | undefined) => {
     if (!analysisResult) return;
     setAnalysisResult(prev => {
-      if (!prev) return null;
-      const newDueDates = { ...prev.dueDates };
-      if (dueDate) {
-        newDueDates[actionItemId] = dueDate;
-      } else {
-        delete newDueDates[actionItemId];
-      }
-      return { ...prev, dueDates: newDueDates };
+        if (!prev) return null;
+        const newDueDates = { ...prev.dueDates };
+        if (dueDate) {
+          newDueDates[actionItemId] = dueDate;
+        } else {
+          delete newDueDates[actionItemId];
+        }
+        return { ...prev, dueDates: newDueDates };
     });
   };
   const saveMeetingToLocalStorage = () => {
@@ -115,7 +115,7 @@ export default function Home() {
     setFormLoading(true);
     try {
       let result: any;
-      if (audioFile) {
+    if (audioFile) {
         // Convert audio file to data URI
         const fileToDataUri = (file: File): Promise<string> => {
           return new Promise((resolve, reject) => {
@@ -127,22 +127,32 @@ export default function Home() {
         };
         const audioDataUri = await fileToDataUri(audioFile);
         result = await analyzeAudio(audioDataUri, title, participants);
-      } else {
+    } else {
         result = await analyzeTranscript(transcript, title, participants);
-      }
-      if (result.error) {
+    }
+    if (result.error) {
         setAnalysisResult(null);
         alert(result.error);
-      } else {
-        setAnalysisResult({
-          summary: result.summary,
-          actionItems: result.actionItems,
-          transcript: audioFile && result.transcript ? result.transcript : transcript,
-          title,
-          participants,
-          assignments: {},
-          dueDates: {},
-        });
+    } else {
+         // Ensure all action items have a unique id
+         const actionItemsWithIds = (result.actionItems || []).map((item: any) => ({
+           ...item,
+           id: item.id || crypto.randomUUID(),
+         }));
+         // Initialize assignments and dueDates from detected action items
+         const initialAssignments: Record<string, string> = {};
+         actionItemsWithIds.forEach((item: any) => {
+           if (item.assignee) initialAssignments[item.id] = item.assignee;
+         });
+         setAnalysisResult({
+           summary: result.summary,
+           actionItems: actionItemsWithIds,
+           transcript: audioFile && result.transcript ? result.transcript : transcript,
+           title,
+           participants,
+           assignments: initialAssignments,
+           dueDates: {},
+         });
       }
     } catch (error) {
       setAnalysisResult(null);

@@ -18,5 +18,8 @@ model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
   passwordHash String
+  name         String?  // User's full name
+  avatar       String?  @db.LongText // URL or base64 for profile photo
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt @default(now())
 }
