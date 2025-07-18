@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Loader2, Save, User, Upload } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
+import { useRouter } from 'next/navigation';
 
 const defaultProfile: UserProfile = {
   name: 'Alex Doe',
@@ -26,21 +27,42 @@ export default function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
+  // useEffect for fetching profile, with [router] as dependency
   useEffect(() => {
-    try {
-      const savedProfile = localStorage.getItem('userProfile');
-      if (savedProfile) {
-        setProfile(JSON.parse(savedProfile));
-      } else {
-        // If no profile, save the default one
-        localStorage.setItem('userProfile', JSON.stringify(defaultProfile));
+    async function fetchProfile() {
+      try {
+        const res = await fetch('/api/profile');
+        if (res.status === 401) {
+          router.replace('/login');
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          setProfile((prev) => ({ ...prev, name: data.name, email: data.email }));
+        } else {
+          // fallback to localStorage or default
+          const savedProfile = localStorage.getItem('userProfile');
+          if (savedProfile) {
+            setProfile(JSON.parse(savedProfile));
+          } else {
+            setProfile(defaultProfile);
+          }
+        }
+      } catch (error) {
+        // fallback to localStorage or default
+        const savedProfile = localStorage.getItem('userProfile');
+        if (savedProfile) {
+          setProfile(JSON.parse(savedProfile));
+        } else {
+          setProfile(defaultProfile);
+        }
       }
-    } catch (error) {
-      console.error("Failed to load user profile from localStorage", error);
-      toast({ title: "Failed to load profile", variant: "destructive" });
     }
-  }, [toast]);
+    fetchProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [router]);
 
   const handleProfileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -92,6 +114,16 @@ export default function ProfilePage() {
     }
   };
   
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/logout', { method: 'POST' });
+      toast({ title: 'Logged out successfully' });
+      setTimeout(() => router.push('/login'), 1000);
+    } catch (error) {
+      toast({ title: 'Logout failed', variant: 'destructive' });
+    }
+  };
+
   const getInitials = (name: string) => {
     return name.split(' ').map(n => n[0]).join('').toUpperCase();
   }
@@ -102,9 +134,14 @@ export default function ProfilePage() {
       <main className="flex-1 p-4 md:p-8">
         <div className="max-w-2xl mx-auto animate-fade-in-up">
           <Card>
-            <CardHeader>
-              <CardTitle>User Profile</CardTitle>
-              <CardDescription>Manage your account settings and profile information.</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>User Profile</CardTitle>
+                <CardDescription>Manage your account settings and profile information.</CardDescription>
+              </div>
+              <Button variant="outline" onClick={handleLogout}>
+                Logout
+              </Button>
             </CardHeader>
             <CardContent className="space-y-8">
                <div className="flex items-center gap-4">

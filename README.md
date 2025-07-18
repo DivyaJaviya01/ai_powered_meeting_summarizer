@@ -1,45 +1,83 @@
-### ⚙️ One-Time Setup: PowerShell Configuration
+# AI Meeting Summarizer & Action Tracker
 
-This step is only needed once on your computer to allow scripts to run.
+## Overview
+This application provides AI-powered meeting transcription, summarization, and action item tracking. It features secure authentication, a dashboard for meeting history, and a modern UI built with Next.js, Prisma, and MySQL.
 
-1.  Right-click the **Start** menu and select **Windows PowerShell (Admin)**.
-2.  Paste the following command and press Enter:
-    ```powershell
-    Set-ExecutionPolicy RemoteSigned
-    ```
-3.  When prompted, type `Y` and press Enter to confirm the change. You can now close this PowerShell window.
+---
 
------
+## Features
+- **User Authentication:** Signup/Login with JWT-based session management and MySQL storage.
+- **Protected Routes:** Only authenticated users can access the dashboard, meeting analysis, and profile pages. Unauthenticated users are redirected to `/login`.
+- **Meeting Analysis:** Upload or transcribe meeting audio, or paste transcripts to generate AI-powered summaries and action items.
+- **Action Item Management:** View, edit, assign, and track action items for each meeting.
+- **Profile Management:** View and update your user profile. Logout securely.
+- **PDF Export:** Download meeting summaries and action items as PDF reports.
 
+---
 
-### 🚀 Running Your Project
+## Authentication & Security
+- **JWT Authentication:**
+  - On login, a JWT is set as an HTTP-only cookie (`token`).
+  - All protected routes (including `/`, `/dashboard`, `/profile`, etc.) require a valid JWT.
+  - Middleware automatically redirects unauthenticated users to `/login`.
+- **Logout:**
+  - Clears the JWT cookie and redirects to `/login`.
 
-Follow these steps each time you want to work on your project.
+---
 
-1.  **Open Project Folder**: Open your project directory in a code editor like VS Code.
+## Setup & Running
 
-2.  **Install Dependencies**: If this is your first time running the project or if you've pulled new changes, open the integrated terminal in your code editor (you can usually open it with `Ctrl` + `~`) and run:
+### 1. Clone the Repository
+```
+git clone <repo-url>
+cd ai_meeting_summarizer
+```
 
-    ```bash
-    npm install
-    ```
+### 2. Install Dependencies
+```
+npm install
+```
 
-    This command downloads and installs all the necessary packages listed in your `package.json` file.
+### 3. Configure Environment Variables
+Create a `.env` file in the project root:
+```
+DATABASE_URL="mysql://USER:PASSWORD@HOST:PORT/DATABASE"
+JWT_SECRET="your_super_secret_key"
+```
 
-3.  **Start the Development Servers**: Your project requires two separate processes to run at the same time. You will need **two separate terminal windows** for this.
+### 4. Set Up the Database
+```
+npx prisma migrate dev --name init-user-auth
+```
 
-      * **In your FIRST terminal**, run the command to start the Next.js application:
+### 5. Start the Development Servers
+- **Next.js frontend:**
+  ```
+  npm run dev
+  ```
+- **Genkit backend (if used):**
+  ```
+  npm run genkit:dev
+  ```
 
-        ```bash
-        npm run dev
-        ```
+### 6. Access the App
+- Open [http://localhost:3000](http://localhost:3000) (or your configured port).
 
-        Your Next.js app will typically be available at `http://localhost:3000`.
+---
 
-      * **Open a SECOND terminal** (you can click the `+` icon in the VS Code terminal panel) and run the command to start the Genkit development environment:
+## Usage
+- **Sign up** for a new account or log in with existing credentials.
+- **Analyze a new meeting** from the dashboard or sidebar.
+- **View and manage action items** and meeting history.
+- **Edit your profile** or logout from the profile page.
 
-        ```bash
-        npm run genkit:dev
-        ```
+---
 
-Your project is now fully running\! You have the Next.js frontend and the Genkit backend running simultaneously.
+## Roadmap & Contribution
+- See `requirements.txt` for the project roadmap and TODOs.
+- Contributions are welcome! Please open issues or pull requests for improvements.
+
+---
+
+## License
+MIT

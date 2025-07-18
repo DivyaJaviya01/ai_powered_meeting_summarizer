@@ -22,6 +22,22 @@ export default function DashboardPage() {
   const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/profile');
+        if (res.status === 401) {
+          router.replace('/login');
+          return;
+        }
+      } catch (error) {
+        router.replace('/login');
+        return;
+      }
+    }
+    checkAuth();
+  }, [router]);
+
+  useEffect(() => {
     try {
       const savedMeetings = localStorage.getItem('meetings');
       if (savedMeetings) {

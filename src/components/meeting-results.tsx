@@ -186,12 +186,13 @@ export function MeetingResults({
                   </div>
               ) : (
                 <ul className="space-y-3">
-                  {analysisResult.actionItems.map((item) => {
+                  {analysisResult.actionItems.map((item, idx) => {
                      const assignee = assignments[item.id];
                      const dueDate = dueDates[item.id];
+                     const key = item.id || `${item.text}-${idx}`;
                      return (
                       <li
-                        key={item.id}
+                        key={key}
                         className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 p-4 bg-secondary/30 dark:bg-secondary/10 rounded-lg"
                       >
                         <div className="flex items-start gap-3 flex-1">
