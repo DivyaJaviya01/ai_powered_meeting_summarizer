@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import type { Meeting, ActionItem } from '@/app/types';
+import type { Meeting, ActionItem, ManualNode } from '@/app/types';
 import { AppLayout } from '@/components/app-layout';
 import { Header } from '@/components/header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -13,10 +13,23 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DatePicker } from '@/components/ui/date-picker';
-import { ArrowLeft, Trash2, Pencil, Download, Plus, Save, CheckCircle2, ListTodo, FileText, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Trash2, Pencil, Download, Plus, Save, CheckCircle2, ListTodo, FileText, ChevronRight, NotebookPen, FileDown } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { useToast } from '@/hooks/use-toast';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Textarea } from '@/components/ui/textarea';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { generateMeetingPdf } from '@/lib/pdf';
 
 export default function MeetingDetailsPage() {
   const router = useRouter();
@@ -31,6 +44,10 @@ export default function MeetingDetailsPage() {
   const [editableActionItems, setEditableActionItems] = useState<ActionItem[]>([]);
   const [newActionItemText, setNewActionItemText] = useState('');
   
+  const [editingNodeId, setEditingNodeId] = useState<string | null>(null);
+  const [editableNode, setEditableNode] = useState<{ title: string, content: string }>({ title: '', content: '' });
+
+
   useEffect(() => {
     if (typeof id !== 'string') {
         setLoading(false);
@@ -43,12 +60,15 @@ export default function MeetingDetailsPage() {
         const meetings: Meeting[] = JSON.parse(savedMeetings);
         const currentMeeting = meetings.find(m => m.id === id);
         if (currentMeeting) {
-            // Ensure action items are in the new format
+            // Ensure data structures are initialized
             const sanitizedMeeting = {
                 ...currentMeeting,
-                actionItems: currentMeeting.actionItems.map(item => 
-                    typeof item === 'string' ? { id: crypto.randomUUID(), text: item } : item
+                actionItems: (currentMeeting.actionItems || []).map((item): ActionItem => 
+                    typeof item === 'string' 
+                    ? { id: crypto.randomUUID(), text: item, status: 'Pending', priority: 'Medium' }
+                    : { ...item, id: item.id || crypto.randomUUID(), status: item.status || 'Pending', priority: item.priority || 'Medium' }
                 ),
+                manualNodes: currentMeeting.manualNodes || [],
                 assignments: currentMeeting.assignments || {},
                 dueDates: currentMeeting.dueDates || {},
             };
@@ -89,7 +109,6 @@ export default function MeetingDetailsPage() {
     }
   };
 
-
   const deleteMeeting = () => {
     if (!meeting) return;
     try {
@@ -124,13 +143,34 @@ export default function MeetingDetailsPage() {
     URL.revokeObjectURL(url);
   };
   
+  const handleDownloadPdf = () => {
+    if (!meeting) return;
+  
+    // Construct a meeting object with the most up-to-date data from the state
+    const currentMeetingData = {
+      ...meeting,
+      actionItems: isEditingActionItems ? editableActionItems : meeting.actionItems,
+      manualNodes: (meeting.manualNodes || []).map(node =>
+        node.id === editingNodeId ? { ...node, ...editableNode } : node
+      ),
+    };
+  
+    generateMeetingPdf(currentMeetingData);
+  };
+
+  // --- Action Item Handlers ---
   const handleActionItemChange = (id: string, newText: string) => {
     setEditableActionItems(prev => prev.map(item => item.id === id ? { ...item, text: newText } : item));
   };
 
   const handleAddNewActionItem = () => {
     if (newActionItemText.trim() !== '') {
-      const newItem: ActionItem = { id: crypto.randomUUID(), text: newActionItemText.trim() };
+      const newItem: ActionItem = { 
+          id: crypto.randomUUID(), 
+          text: newActionItemText.trim(),
+          status: 'Pending',
+          priority: 'Medium' 
+      };
       setEditableActionItems([...editableActionItems, newItem]);
       setNewActionItemText('');
     }
@@ -140,6 +180,19 @@ export default function MeetingDetailsPage() {
     setEditableActionItems(editableActionItems.filter((item) => item.id !== id));
   };
   
+  const handleSaveActionItems = () => {
+    if (!meeting) return;
+    const updatedMeeting = { ...meeting, actionItems: editableActionItems };
+    saveMeeting(updatedMeeting);
+    setIsEditingActionItems(false);
+    toast({ title: "Action items updated." });
+  };
+
+  const handleCancelEditActionItems = () => {
+    setEditableActionItems(meeting?.actionItems || []);
+    setIsEditingActionItems(false);
+  };
+
   const handleAssign = (actionItemId: string, assignee: string) => {
     if (!meeting) return;
     const newAssignments = { ...meeting.assignments, [actionItemId]: assignee };
@@ -162,17 +215,42 @@ export default function MeetingDetailsPage() {
   };
 
 
-  const handleSaveActionItems = () => {
+  // --- Manual Note Handlers ---
+  const handleAddNode = () => {
     if (!meeting) return;
-    const updatedMeeting = { ...meeting, actionItems: editableActionItems };
+    const newNode: ManualNode = {
+      id: crypto.randomUUID(),
+      title: 'New Note',
+      content: '',
+    };
+    const updatedMeeting = { ...meeting, manualNodes: [...(meeting.manualNodes || []), newNode] };
     saveMeeting(updatedMeeting);
-    setIsEditingActionItems(false);
-    toast({ title: "Action items updated." });
+    setEditingNodeId(newNode.id);
+    setEditableNode({ title: newNode.title, content: newNode.content });
   };
 
-  const handleCancelEditActionItems = () => {
-    setEditableActionItems(meeting?.actionItems || []);
-    setIsEditingActionItems(false);
+  const handleEditNode = (node: ManualNode) => {
+    setEditingNodeId(node.id);
+    setEditableNode({ title: node.title, content: node.content });
+  };
+
+  const handleSaveNode = (nodeId: string) => {
+    if (!meeting) return;
+    const updatedNodes = (meeting.manualNodes || []).map(node =>
+      node.id === nodeId ? { ...node, ...editableNode } : node
+    );
+    const updatedMeeting = { ...meeting, manualNodes: updatedNodes };
+    saveMeeting(updatedMeeting);
+    setEditingNodeId(null);
+    toast({ title: "Note saved." });
+  };
+  
+  const handleDeleteNode = (nodeId: string) => {
+    if (!meeting) return;
+    const updatedNodes = (meeting.manualNodes || []).filter(node => node.id !== nodeId);
+    const updatedMeeting = { ...meeting, manualNodes: updatedNodes };
+    saveMeeting(updatedMeeting);
+    toast({ title: "Note deleted." });
   };
 
 
@@ -202,7 +280,7 @@ export default function MeetingDetailsPage() {
     <AppLayout>
       <Header />
       <main className="flex-1 p-4 md:p-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto animate-fade-in-up">
            <Button variant="ghost" onClick={() => router.push('/dashboard')} className="mb-4 -ml-4">
             <ArrowLeft className="mr-2 h-4 w-4" />
             Back to Dashboard
@@ -217,14 +295,34 @@ export default function MeetingDetailsPage() {
                   </CardDescription>
                 </div>
                  <div className="flex gap-2">
+                   <Button variant="outline" size="icon" onClick={handleDownloadPdf}>
+                    <FileDown className="h-4 w-4" />
+                    <span className="sr-only">Download PDF</span>
+                  </Button>
                   <Button variant="outline" size="icon" onClick={() => router.push(`/meeting/${id}/edit`)}>
                     <Pencil className="h-4 w-4" />
                     <span className="sr-only">Edit</span>
                   </Button>
-                  <Button variant="destructive" size="icon" onClick={deleteMeeting}>
-                    <Trash2 className="h-4 w-4" />
-                     <span className="sr-only">Delete</span>
-                  </Button>
+                  <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="destructive" size="icon">
+                            <Trash2 className="h-4 w-4" />
+                            <span className="sr-only">Delete</span>
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This action cannot be undone. This will permanently delete this meeting and its data.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={deleteMeeting}>Delete</AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                 </div>
               </CardHeader>
               <CardContent>
@@ -364,6 +462,81 @@ export default function MeetingDetailsPage() {
                       )}
                     </div>
                   </div>
+
+                   <Separator />
+
+                    <div>
+                        <div className="flex items-center justify-between mb-4">
+                           <h3 className="text-xl font-semibold flex items-center gap-2">
+                                <NotebookPen className="h-5 w-5 text-primary" />
+                                Manual Notes
+                            </h3>
+                            <Button variant="outline" size="sm" onClick={handleAddNode}>
+                                <Plus className="mr-2 h-4 w-4" />
+                                Add Note
+                            </Button>
+                        </div>
+                        <div className="space-y-4">
+                        {(meeting.manualNodes || []).map(node => (
+                            <Card key={node.id} className="bg-secondary/30">
+                                {editingNodeId === node.id ? (
+                                    <CardContent className="p-4 space-y-2">
+                                        <Input 
+                                            value={editableNode.title} 
+                                            onChange={(e) => setEditableNode({...editableNode, title: e.target.value})}
+                                            className="font-semibold"
+                                        />
+                                        <Textarea
+                                            value={editableNode.content}
+                                            onChange={(e) => setEditableNode({...editableNode, content: e.target.value})}
+                                            className="h-24"
+                                        />
+                                        <div className="flex justify-end gap-2">
+                                            <Button variant="ghost" size="sm" onClick={() => setEditingNodeId(null)}>Cancel</Button>
+                                            <Button size="sm" onClick={() => handleSaveNode(node.id)}>Save</Button>
+                                        </div>
+                                    </CardContent>
+                                ) : (
+                                    <>
+                                        <CardHeader className="flex flex-row justify-between items-start pb-2">
+                                            <CardTitle className="text-lg">{node.title}</CardTitle>
+                                            <div className="flex gap-2">
+                                                 <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => handleEditNode(node)}>
+                                                    <Pencil className="h-4 w-4" />
+                                                </Button>
+                                                <AlertDialog>
+                                                    <AlertDialogTrigger asChild>
+                                                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive">
+                                                            <Trash2 className="h-4 w-4" />
+                                                        </Button>
+                                                    </AlertDialogTrigger>
+                                                    <AlertDialogContent>
+                                                        <AlertDialogHeader>
+                                                        <AlertDialogTitle>Delete this note?</AlertDialogTitle>
+                                                        <AlertDialogDescription>
+                                                            This action cannot be undone. Are you sure you want to delete this note?
+                                                        </AlertDialogDescription>
+                                                        </AlertDialogHeader>
+                                                        <AlertDialogFooter>
+                                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                                        <AlertDialogAction onClick={() => handleDeleteNode(node.id)}>Delete</AlertDialogAction>
+                                                        </AlertDialogFooter>
+                                                    </AlertDialogContent>
+                                                </AlertDialog>
+                                            </div>
+                                        </CardHeader>
+                                        <CardContent>
+                                            <p className="text-muted-foreground whitespace-pre-wrap">{node.content || <span className="italic">No content. Click edit to add.</span>}</p>
+                                        </CardContent>
+                                    </>
+                                )}
+                            </Card>
+                        ))}
+                        {(meeting.manualNodes || []).length === 0 && (
+                            <p className="text-muted-foreground text-sm italic pl-4">No manual notes added yet.</p>
+                        )}
+                        </div>
+                    </div>
                   
                   <Accordion type="single" collapsible className="w-full">
                     <AccordionItem value="transcript">

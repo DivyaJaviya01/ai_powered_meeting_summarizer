@@ -66,7 +66,7 @@ export default function EditMeetingPage() {
     }
 
     setIsSaving(true);
-    const result = await analyzeTranscript(transcript, title);
+    const result = await analyzeTranscript(transcript, title, meeting.participants || []);
 
     if (result.error) {
       toast({
@@ -90,7 +90,19 @@ export default function EditMeetingPage() {
           title: title,
           transcript: transcript,
           summary: result.summary,
-          actionItems: result.actionItems,
+          actionItems: result.actionItems.map(item => ({
+              id: crypto.randomUUID(),
+              text: item.text,
+              status: 'Pending',
+              priority: 'Medium',
+              assignee: item.assignee,
+          })),
+           assignments: result.actionItems.reduce((acc, item) => {
+              if (item.assignee) {
+                acc[crypto.randomUUID()] = item.assignee;
+              }
+              return acc;
+            }, {} as Record<string, string>),
         };
         localStorage.setItem('meetings', JSON.stringify(meetings));
         toast({ title: "Meeting Updated Successfully" });
@@ -118,7 +130,7 @@ export default function EditMeetingPage() {
     <AppLayout>
       <Header />
       <main className="flex-1 p-4 md:p-8">
-        <div className="max-w-4xl mx-auto">
+        <div className="max-w-4xl mx-auto animate-fade-in-up">
           <Card>
             <CardHeader>
               <CardTitle>Edit Meeting</CardTitle>

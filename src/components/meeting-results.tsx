@@ -68,7 +68,12 @@ export function MeetingResults({
 
   const handleAddNewActionItem = () => {
     if (newActionItemText.trim() !== '') {
-      const newItem: ActionItem = { id: crypto.randomUUID(), text: newActionItemText.trim() };
+      const newItem: ActionItem = { 
+        id: crypto.randomUUID(), 
+        text: newActionItemText.trim(),
+        status: 'Pending',
+        priority: 'Medium'
+      };
       setEditableActionItems([...editableActionItems, newItem]);
       setNewActionItemText('');
     }

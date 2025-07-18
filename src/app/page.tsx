@@ -10,7 +10,7 @@ import { MeetingResults } from "@/components/meeting-results";
 import { AppLayout } from "@/components/app-layout";
 import { useRouter } from "next/navigation";
 import type { Meeting } from "./types";
-import type { ActionItem } from "./types";
+import type { ActionItem, DetectedActionItem } from "./types";
 
 export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
@@ -91,7 +91,7 @@ export default function Home() {
       const newMeeting: Meeting = {
         id: analysisResult.id,
         createdAt: new Date().toISOString(),
-        title: analysisResult.title,
+        title: title, // Use the current title from state
         transcript: analysisResult.transcript,
         summary: analysisResult.summary,
         actionItems: analysisResult.actionItems,
@@ -130,12 +130,12 @@ export default function Home() {
     setIsEditingActionItems(false);
     let finalTranscript = transcript;
 
-    let result;
+    let result: { summary?: string; actionItems?: DetectedActionItem[]; transcript?: string; error?: string };
 
     if (audioFile) {
       try {
         const audioDataUri = await fileToDataUri(audioFile);
-        result = await analyzeAudio(audioDataUri, title);
+        result = await analyzeAudio(audioDataUri, title, participants);
         if (result.transcript) {
           setTranscript(result.transcript);
           finalTranscript = result.transcript;
@@ -144,7 +144,7 @@ export default function Home() {
         result = { error: "Failed to read audio file." };
       }
     } else {
-      result = await analyzeTranscript(finalTranscript, title);
+      result = await analyzeTranscript(finalTranscript, title, participants);
     }
 
     if (result.error) {
@@ -155,14 +155,29 @@ export default function Home() {
       });
     } else {
       if (result.summary && result.actionItems) {
+        const newActionItems: ActionItem[] = result.actionItems.map((item): ActionItem => ({
+          id: crypto.randomUUID(),
+          text: item.text,
+          status: 'Pending',
+          priority: 'Medium',
+          assignee: item.assignee,
+        }));
+        
+        const newAssignments = newActionItems.reduce((acc, item) => {
+          if (item.assignee) {
+            acc[item.id] = item.assignee;
+          }
+          return acc;
+        }, {} as Record<string, string>);
+
          setAnalysisResult({
           id: Date.now().toString(),
           summary: result.summary,
-          actionItems: result.actionItems.map(item => ({ id: crypto.randomUUID(), text: item })),
+          actionItems: newActionItems,
           transcript: finalTranscript,
           title: title,
           participants: participants,
-          assignments: {},
+          assignments: newAssignments,
           dueDates: {},
         });
       }
@@ -190,7 +205,7 @@ export default function Home() {
       <div className="flex flex-col min-h-screen">
         <Header />
         <main className="flex-1 p-4 md:p-8">
-          <div className="max-w-7xl mx-auto space-y-8">
+          <div className="max-w-7xl mx-auto space-y-8 animate-fade-in-up">
             <MeetingForm
               title={title}
               setTitle={setTitle}

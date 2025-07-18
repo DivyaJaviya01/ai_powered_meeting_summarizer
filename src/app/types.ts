@@ -2,13 +2,25 @@
 import {z} from 'zod';
 
 export const DetectActionItemsInputSchema = z.object({
-  transcript: z
+  transcript: z.string().describe('The transcript of the meeting.'),
+  participants: z
+    .array(z.string())
+    .optional()
+    .describe('A list of participants in the meeting.'),
+});
+
+export const DetectedActionItemSchema = z.object({
+  text: z.string().describe('The description of the action item.'),
+  assignee: z
     .string()
-    .describe('The transcript of the meeting.'),
+    .optional()
+    .describe('The suggested assignee for the action item.'),
 });
 
 export const DetectActionItemsOutputSchema = z.object({
-  actionItems: z.array(z.string()).describe('The action items detected from the meeting transcript.'),
+  actionItems: z
+    .array(DetectedActionItemSchema)
+    .describe('The action items detected from the meeting transcript.'),
 });
 
 export const SummarizeMeetingInputSchema = z.object({
@@ -23,7 +35,7 @@ export const TranscribeAudioInputSchema = z.object({
   audioDataUri: z
     .string()
     .describe(
-      "An audio file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'."
+      "An audio file, as a data URI that must include a MIME type and use Base64 encoding. Expected format: 'data:<mimetype>;base64,<encoded_data>'"
     ),
 });
 
@@ -38,6 +50,7 @@ export type DetectActionItemsInput = z.infer<
 export type DetectActionItemsOutput = z.infer<
   typeof DetectActionItemsOutputSchema
 >;
+export type DetectedActionItem = z.infer<typeof DetectedActionItemSchema>;
 
 export type SummarizeMeetingInput = z.infer<typeof SummarizeMeetingInputSchema>;
 export type SummarizeMeetingOutput = z.infer<
@@ -47,9 +60,21 @@ export type SummarizeMeetingOutput = z.infer<
 export type TranscribeAudioInput = z.infer<typeof TranscribeAudioInputSchema>;
 export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
 
+export type ActionItemStatus = 'Pending' | 'In Progress' | 'Completed';
+export type ActionItemPriority = 'Low' | 'Medium' | 'High';
+
 export interface ActionItem {
   id: string;
   text: string;
+  status: ActionItemStatus;
+  priority: ActionItemPriority;
+  assignee?: string;
+}
+
+export interface ManualNode {
+  id: string;
+  title: string;
+  content: string;
 }
 
 export interface Meeting {
@@ -62,4 +87,13 @@ export interface Meeting {
   participants?: string[];
   assignments?: Record<string, string>; // key is ActionItem.id
   dueDates?: Record<string, string>; // key is ActionItem.id, value is ISO date string
+  manualNodes?: ManualNode[];
 }
+
+export interface UserProfile {
+  name: string;
+  email: string;
+  avatar: string; // as data URI
+}
+
+    

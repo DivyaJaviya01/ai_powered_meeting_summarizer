@@ -1,3 +1,4 @@
+
 'use server';
 
 /**
@@ -19,11 +20,19 @@ const actionItemDetectionPrompt = ai.definePrompt({
   input: {schema: DetectActionItemsInputSchema},
   output: {schema: DetectActionItemsOutputSchema},
   prompt: `You are an AI assistant helping to identify action items from meeting transcripts.
-  Please review the following transcript and extract a list of action items.
-  An action item is a specific task or activity that needs to be completed as a result of the meeting.
-  Each action item should be clear, concise, and actionable.
-  Return the action items as a JSON array of strings.
-  Transcript: {{{transcript}}}`,
+Please review the following transcript and extract a list of action items.
+An action item is a specific task or activity that needs to be completed as a result of the meeting.
+Each action item should be clear, concise, and actionable.
+
+{{#if participants}}
+The following people were in the meeting: {{#each participants}}{{{this}}}{{#unless @last}}, {{/unless}}{{/each}}.
+If an action item is clearly directed at one of these participants, set the 'assignee' field to that participant's name.
+If it is not clear who the assignee should be, leave the 'assignee' field empty.
+Do not assign tasks to people not in the participants list.
+{{/if}}
+
+Return the action items as a JSON array of objects.
+Transcript: {{{transcript}}}`,
 });
 
 const detectActionItemsFlow = ai.defineFlow(

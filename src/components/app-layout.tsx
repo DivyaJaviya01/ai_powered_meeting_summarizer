@@ -12,11 +12,12 @@ import {
   SidebarFooter,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { BotMessageSquare, LayoutDashboard, LogOut, FileText, PlusCircle } from "lucide-react";
+import { BotMessageSquare, History, User, FileText, PlusCircle, ListChecks } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from "next/navigation";
 import Link from 'next/link';
+import { Separator } from "./ui/separator";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -28,7 +29,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
           <div className="flex items-center gap-2">
             <BotMessageSquare className="h-8 w-8 text-primary" />
             <span className="text-xl font-bold font-headline text-foreground">
-              MeetingSense
+              Dashboard
             </span>
           </div>
         </SidebarHeader>
@@ -45,15 +46,33 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <SidebarMenuItem>
                 <Link href="/dashboard" className="w-full">
                     <SidebarMenuButton isActive={pathname.startsWith('/dashboard') || pathname.startsWith('/meeting')}>
-                        <LayoutDashboard />
-                        Dashboard
+                        <History />
+                        All Meetings
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+             <SidebarMenuItem>
+                <Link href="/tasks" className="w-full">
+                    <SidebarMenuButton isActive={pathname.startsWith('/tasks')}>
+                        <ListChecks />
+                        Tasks
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-            {/* Footer content can go here if needed later */}
+            <Separator className="my-2" />
+             <SidebarMenu>
+                <SidebarMenuItem>
+                    <Link href="/profile" className="w-full">
+                        <SidebarMenuButton isActive={pathname.startsWith('/profile')}>
+                            <User />
+                            Profile
+                        </SidebarMenuButton>
+                    </Link>
+                </SidebarMenuItem>
+            </SidebarMenu>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>

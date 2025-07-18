@@ -12,7 +12,8 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
-import { Trash2, Pencil, Eye, Download, Search } from 'lucide-react';
+import { Trash2, Pencil, Eye, FileDown, Search } from 'lucide-react';
+import { generateMeetingPdf } from '@/lib/pdf';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -39,20 +40,8 @@ export default function DashboardPage() {
     localStorage.setItem('meetings', JSON.stringify(updatedMeetings));
   }
 
-  const downloadTranscript = (meeting: Meeting) => {
-    const blob = new Blob([meeting.transcript], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    
-    // Sanitize title for filename
-    const fileName = `${meeting.title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_transcript.txt`;
-    
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+  const downloadReport = (meeting: Meeting) => {
+    generateMeetingPdf(meeting);
   };
 
   const filteredMeetings = meetings.filter(meeting => 
@@ -67,7 +56,7 @@ export default function DashboardPage() {
     <AppLayout>
       <Header />
       <main className="flex-1 p-4 md:p-8">
-        <div className="max-w-7xl mx-auto">
+        <div className="max-w-7xl mx-auto animate-fade-in-up">
           <Card>
             <CardHeader>
               <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-4">
@@ -129,9 +118,9 @@ export default function DashboardPage() {
                                <span className="sr-only">Edit</span>
                             </Link>
                           </Button>
-                          <Button variant="outline" size="icon" onClick={() => downloadTranscript(meeting)}>
-                            <Download className="h-4 w-4" />
-                            <span className="sr-only">Download</span>
+                          <Button variant="outline" size="icon" onClick={() => downloadReport(meeting)}>
+                            <FileDown className="h-4 w-4" />
+                            <span className="sr-only">Download PDF</span>
                           </Button>
                           <Button variant="destructive" size="icon" onClick={() => deleteMeeting(meeting.id)}>
                             <Trash2 className="h-4 w-4" />

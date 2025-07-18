@@ -7,6 +7,9 @@ import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) {
+    if (error.message.includes('429')) {
+      return 'You have sent too many requests. Please wait a while and try again.';
+    }
     if (error.message.includes('503') && error.message.toLowerCase().includes('model is overloaded')) {
       return 'The AI model is currently busy. Please try again in a few moments.';
     }
@@ -15,7 +18,7 @@ function getErrorMessage(error: unknown): string {
   return 'An unknown error occurred.';
 }
 
-export async function analyzeTranscript(transcript: string, title: string) {
+export async function analyzeTranscript(transcript: string, title: string, participants: string[]) {
   if (!transcript) {
     return { error: 'Transcript is required.' };
   }
@@ -23,7 +26,7 @@ export async function analyzeTranscript(transcript: string, title: string) {
   try {
     const [summaryResult, actionItemsResult] = await Promise.all([
       summarizeMeeting({ transcript }),
-      detectActionItems({ transcript }),
+      detectActionItems({ transcript, participants }),
     ]);
 
     return {
@@ -37,7 +40,7 @@ export async function analyzeTranscript(transcript: string, title: string) {
 }
 
 
-export async function analyzeAudio(audioDataUri: string, title: string) {
+export async function analyzeAudio(audioDataUri: string, title: string, participants: string[]) {
   if (!audioDataUri) {
     return { error: 'Audio file is required.' };
   }
@@ -48,7 +51,7 @@ export async function analyzeAudio(audioDataUri: string, title: string) {
       return { error: 'Could not transcribe audio. The file might be empty or in an unsupported format.' };
     }
     
-    const analysis = await analyzeTranscript(transcript, title);
+    const analysis = await analyzeTranscript(transcript, title, participants);
     
     return { ...analysis, transcript };
   } catch (error) {
