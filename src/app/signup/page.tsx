@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Shield } from 'lucide-react';
 import Image from 'next/image';
 import MeteorShower from '@/components/meteor-shower';
+import LogoPNG from '@/components/logo.png';
 
 const SignupPage = () => {
   const [email, setEmail] = useState('');
@@ -59,7 +60,7 @@ const SignupPage = () => {
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
           {/* Top - Brand */}
           <div className="flex items-center gap-3">
-            <Image src="/logo.png" alt="SummarAI Logo" width={32} height={32} />
+            <Image src={LogoPNG} alt="SummarAI Logo" width={32} height={32} />
             <span className="text-2xl font-bold text-foreground">
               Summar<span className="text-primary">AI</span>
             </span>
