@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
+import { Trash2 } from 'lucide-react';
 
 interface UserRow {
   id: number;
@@ -86,6 +87,7 @@ export default function AdminUsersPage() {
                       <TableHead>Name</TableHead>
                       <TableHead>Email</TableHead>
                       <TableHead>Registered</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -95,6 +97,20 @@ export default function AdminUsersPage() {
                         <TableCell>{u.name || '-'}</TableCell>
                         <TableCell>{u.email}</TableCell>
                         <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="destructive" size="icon" onClick={async () => {
+                            if (!confirm('Delete this user?')) return;
+                            const res = await fetch(`/api/admin/users/${u.id}`, { method: 'DELETE' });
+                            if (res.ok) {
+                              setUsers(prev => prev.filter(user => user.id !== u.id));
+                            } else {
+                              const data = await res.json();
+                              alert(data.error || 'Failed');
+                            }
+                          }}>
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>

@@ -1,5 +1,4 @@
-import { NextResponse } from 'next/server';
-import type { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { verifyToken } from '@/lib/auth';
 
 export function middleware(request: NextRequest) {
@@ -44,3 +43,11 @@ export function middleware(request: NextRequest) {
 export const config = {
   matcher: ['/((?!api|_next|favicon.ico).*)'],
 };
+
+export async function HEAD(req: NextRequest) {
+  const token = req.cookies.get('admin_token')?.value;
+  const payload = verifyToken(token);
+  return payload?.role === 'ADMIN'
+    ? NextResponse.json({ ok: true })
+    : NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+}
