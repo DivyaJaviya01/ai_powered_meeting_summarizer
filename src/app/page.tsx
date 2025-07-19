@@ -67,7 +67,11 @@ export default function Home() {
     setAnalysisResult(prev => {
         if (!prev) return null;
         const newAssignments = { ...prev.assignments, [actionItemId]: assignee };
-        return { ...prev, assignments: newAssignments };
+        // ALSO update the underlying actionItems array so the value is persisted when saving to DB
+        const updatedActionItems = prev.actionItems.map(item =>
+          item.id === actionItemId ? { ...item, assignee } : item
+        );
+        return { ...prev, assignments: newAssignments, actionItems: updatedActionItems };
     });
   };
   const handleDueDateChange = (actionItemId: string, dueDate: string | undefined) => {
@@ -80,12 +84,23 @@ export default function Home() {
         } else {
           delete newDueDates[actionItemId];
         }
-        return { ...prev, dueDates: newDueDates };
+        // ALSO update the underlying actionItems array
+        const updatedActionItems = prev.actionItems.map(item =>
+          item.id === actionItemId ? { ...item, dueDate } : item
+        );
+        return { ...prev, dueDates: newDueDates, actionItems: updatedActionItems };
     });
   };
   const saveMeetingToDatabase = async () => {
     if (!analysisResult) return;
     try {
+      // Ensure latest assignments & due dates are reflected in the payload
+      const actionItemsForSave = analysisResult.actionItems.map(item => ({
+        ...item,
+        assignee: analysisResult.assignments[item.id] ?? item.assignee,
+        dueDate: analysisResult.dueDates[item.id] ?? item.dueDate,
+      }));
+
       const res = await fetch('/api/meetings/save', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -94,7 +109,7 @@ export default function Home() {
           transcript: analysisResult.transcript,
           summary: analysisResult.summary,
           participants,
-          actionItems: analysisResult.actionItems,
+          actionItems: actionItemsForSave,
           manualNotes: null,
         }),
       });
