@@ -41,6 +41,10 @@ export default function DashboardPage() {
     async function fetchMeetings() {
       try {
         const res = await fetch('/api/meetings');
+        if (res.status === 401 || res.status === 403) {
+          router.replace('/login');
+          return;
+        }
         const data = await res.json();
         if (res.ok) {
           setMeetings(data.meetings);

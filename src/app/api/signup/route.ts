@@ -19,8 +19,8 @@ export async function POST(req: NextRequest) {
     const passwordHash = await bcrypt.hash(password, 10);
     // Create user
     const user = await prisma.user.create({
-      data: { email, passwordHash },
-    });
+      data: { email, passwordHash, role: 'USER' },
+    } as any);
     return NextResponse.json({ message: 'User created successfully', user: { id: user.id, email: user.email } }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });

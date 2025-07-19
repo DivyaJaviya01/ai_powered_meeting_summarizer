@@ -8,7 +8,7 @@ export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // Exclude public routes and static assets
-  const publicPaths = ['/login', '/signup'];
+  const publicPaths = ['/login', '/signup', '/admin/login', '/logout'];
   const isPublic = publicPaths.some((path) => pathname.startsWith(path)) ||
     pathname.startsWith('/api') ||
     pathname.startsWith('/_next') ||
@@ -18,13 +18,19 @@ export function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // All other /admin pages require admin role
+  const isAdminRoute = pathname.startsWith('/admin');
+
   // Check for JWT token in cookies
   const token = request.cookies.get('token')?.value;
   if (!token) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
   try {
-    jwt.verify(token, JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET) as { role?: string };
+    if (isAdminRoute && decoded.role !== 'ADMIN') {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
     return NextResponse.next();
   } catch (err) {
     return NextResponse.redirect(new URL('/login', request.url));

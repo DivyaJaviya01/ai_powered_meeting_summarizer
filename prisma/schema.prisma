@@ -14,6 +14,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum Role {
+  USER
+  ADMIN
+}
+
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
@@ -23,6 +28,8 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt @default(now())
 
+  role         Role     @default(USER)
+  
   // Meetings owned by user
   meetings     Meeting[]
 }
