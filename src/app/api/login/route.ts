@@ -29,12 +29,21 @@ export async function POST(req: NextRequest) {
     }
     // Generate JWT
     const token = jwt.sign({ userId: user.id, email: user.email, role: (user as any).role }, JWT_SECRET, { expiresIn: '7d' });
+    const isAdminLogin = role === 'admin' || (user as any).role === 'ADMIN';
     // Set JWT as HTTP-only cookie
-    const response = NextResponse.json({ message: 'Login successful', user: { id: user.id, email: user.email, role: (user as any).role } }, { status: 200 });
+    const redirectPath = isAdminLogin ? '/admin' : '/dashboard';
+    const response = NextResponse.json({ message: 'Login successful', redirect: redirectPath, user: { id: user.id, email: user.email, role: (user as any).role } }, { status: 200 });
 
-    const secureFlag = process.env.NODE_ENV === 'production' ? 'Secure' : '';
-    const cookie = `token=${token}; HttpOnly; Path=/; Max-Age=604800; SameSite=Strict${secureFlag ? '; ' + secureFlag : ''}`;
-    response.headers.set('Set-Cookie', cookie);
+    const cookieName = isAdminLogin ? 'admin_token' : 'token';
+    response.cookies.set({
+      name: cookieName,
+      value: token,
+      httpOnly: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+      secure: process.env.NODE_ENV === 'production',
+    });
     return response;
   } catch (error) {
     return NextResponse.json({ error: 'Internal server error.' }, { status: 500 });

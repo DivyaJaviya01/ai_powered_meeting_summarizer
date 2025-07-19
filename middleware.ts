@@ -1,44 +1,46 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import jwt from 'jsonwebtoken';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
+import { verifyToken } from '@/lib/auth';
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Exclude public routes and static assets
   const publicPaths = ['/login', '/signup', '/admin/login', '/logout'];
   const isPublic = publicPaths.some((path) => pathname.startsWith(path)) ||
-    pathname.startsWith('/api') ||
-    pathname.startsWith('/_next') ||
-    pathname === '/favicon.ico';
+    pathname.startsWith('/api') || pathname.startsWith('/_next') || pathname === '/favicon.ico';
 
-  if (isPublic) {
-    return NextResponse.next();
-  }
+  // Read cookies
+  const userToken = request.cookies.get('token')?.value;
+  const adminToken = request.cookies.get('admin_token')?.value;
+  const userPayload = verifyToken(userToken);
+  const adminPayload = verifyToken(adminToken);
 
-  // All other /admin pages require admin role
-  const isAdminRoute = pathname.startsWith('/admin');
-
-  // Check for JWT token in cookies
-  const token = request.cookies.get('token')?.value;
-  if (!token) {
-    return NextResponse.redirect(new URL('/login', request.url));
-  }
-  try {
-    const decoded = jwt.verify(token, JWT_SECRET) as { role?: string };
-    if (isAdminRoute && decoded.role !== 'ADMIN') {
-      return NextResponse.redirect(new URL('/login', request.url));
+  // Admin route handling
+  if (pathname.startsWith('/admin')) {
+    // Allow /admin/login
+    if (pathname.startsWith('/admin/login')) {
+      if (adminPayload?.role === 'ADMIN') {
+        return NextResponse.redirect(new URL('/admin', request.url));
+      }
+      return NextResponse.next();
+    }
+    // Other admin pages require admin_token
+    if (adminPayload?.role !== 'ADMIN') {
+      return NextResponse.redirect(new URL('/admin/login', request.url));
     }
     return NextResponse.next();
-  } catch (err) {
-    return NextResponse.redirect(new URL('/login', request.url));
   }
+
+  // Non-admin protected routes
+  if (!isPublic) {
+    if (!userPayload) {
+      return NextResponse.redirect(new URL('/login', request.url));
+    }
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: [
-    '/((?!login|signup|api|_next|favicon.ico).*)',
-  ],
+  matcher: ['/((?!api|_next|favicon.ico).*)'],
 };

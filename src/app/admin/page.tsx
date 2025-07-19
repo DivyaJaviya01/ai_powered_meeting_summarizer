@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 
 export default function AdminDashboard() {
+
   return (
     <main className="flex-1 p-4 md:p-8">
       <div className="max-w-7xl mx-auto space-y-8 animate-fade-in-up">

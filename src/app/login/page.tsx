@@ -36,8 +36,7 @@ const LoginPage = () => {
       if (!res.ok) {
         setError(data.error || 'Login failed.');
       } else {
-        setSuccess('Login successful! Redirecting...');
-        setTimeout(() => router.push('/dashboard'), 1500);
+        router.replace(data.redirect || '/dashboard');
       }
     } catch (err) {
       setError('An unexpected error occurred.');

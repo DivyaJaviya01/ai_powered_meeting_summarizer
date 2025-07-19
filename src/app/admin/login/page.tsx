@@ -37,8 +37,7 @@ const AdminLoginPage = () => {
       if (!res.ok) {
         setError(data.error || 'Login failed.');
       } else {
-        setSuccess('Login successful! Redirecting...');
-        setTimeout(() => router.push('/admin'), 1500);
+        router.replace(data.redirect || '/admin');
       }
     } catch (err) {
       setError('An unexpected error occurred.');
