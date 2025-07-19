@@ -22,6 +22,9 @@ model User {
   avatar       String?  @db.LongText // URL or base64 for profile photo
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt @default(now())
+
+  // Meetings owned by user
+  meetings     Meeting[]
 }
 
 model Meeting {
@@ -34,6 +37,9 @@ model Meeting {
   participants Json?
   actionItems ActionItem[]
   manualNotes String?      @db.LongText
+  // Relation to the user who owns this meeting
+  user        User         @relation(fields: [userId], references: [id])
+  userId      Int
 }
 
 model ActionItem {

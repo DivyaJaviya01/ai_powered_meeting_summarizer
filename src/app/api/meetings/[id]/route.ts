@@ -1,20 +1,34 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { PrismaClient } from '../../../../generated/prisma';
+import jwt from 'jsonwebtoken';
 
 const prisma = new PrismaClient();
+const JWT_SECRET = process.env.JWT_SECRET || 'changeme';
 
-export async function GET(request: Request, context: any) {
+export async function GET(request: NextRequest, context: any) {
   try {
+    const token = request.cookies.get('token')?.value;
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    let decoded: { userId: number };
+    try {
+      decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
+    } catch {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { params } = await context;
     const id = Number(params.id);
     if (isNaN(id)) {
       return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
     }
 
-    const meeting = await prisma.meeting.findUnique({
-      where: { id },
+    // @ts-ignore – userId field will exist after migration
+    const meeting = await prisma.meeting.findFirst({
+      where: { id, userId: decoded.userId },
       include: { actionItems: true },
-    });
+    } as any);
 
     if (!meeting) {
       return NextResponse.json({ error: 'Not found' }, { status: 404 });
@@ -30,8 +44,19 @@ export async function GET(request: Request, context: any) {
   }
 }
 
-export async function PUT(req: Request, context: any) {
+export async function PUT(req: NextRequest, context: any) {
   try {
+    const token = req.cookies.get('token')?.value;
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    let decoded: { userId: number };
+    try {
+      decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
+    } catch {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { params } = await context;
     const id = Number(params.id);
     if (isNaN(id)) {
@@ -63,11 +88,17 @@ export async function PUT(req: Request, context: any) {
       };
     }
 
+    // Ensure meeting belongs to user
+    const existingMeeting = await prisma.meeting.findUnique({ where: { id } });
+    if (!existingMeeting || (existingMeeting as any).userId !== decoded.userId) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
     const updatedMeeting = await prisma.meeting.update({
       where: { id },
       data: updateData,
       include: { actionItems: true },
-    });
+    } as any);
 
     return NextResponse.json({ message: 'Meeting updated', meeting: updatedMeeting });
   } catch (error) {
@@ -79,18 +110,35 @@ export async function PUT(req: Request, context: any) {
   }
 }
 
-export async function DELETE(request: Request, context: any) {
+export async function DELETE(request: NextRequest, context: any) {
   try {
+    const token = request.cookies.get('token')?.value;
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+    let decoded: { userId: number };
+    try {
+      decoded = jwt.verify(token, JWT_SECRET) as { userId: number };
+    } catch {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { params } = await context;
     const id = Number(params.id);
     if (isNaN(id)) {
       return NextResponse.json({ error: 'Invalid id' }, { status: 400 });
     }
 
+    // Ensure meeting belongs to user
+    const existingMeeting = await prisma.meeting.findUnique({ where: { id } });
+    if (!existingMeeting || (existingMeeting as any).userId !== decoded.userId) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
     await prisma.$transaction([
       prisma.actionItem.deleteMany({ where: { meetingId: id } }),
       prisma.meeting.delete({ where: { id } }),
-    ]);
+    ] as any);
 
     return NextResponse.json({ message: 'Meeting deleted' });
   } catch (error) {
