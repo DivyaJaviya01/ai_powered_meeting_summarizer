@@ -73,29 +73,24 @@ export function generateMeetingPdf(meeting: Meeting) {
       y_pos += 8;
 
       doc.autoTable({
-          startY: y_pos,
-          head: [['Task', 'Assignee', 'Due Date', 'Status', 'Priority']],
-          body: meeting.actionItems.map(item => [
-              item.text,
-              meeting.assignments?.[item.id] || 'N/A',
-              meeting.dueDates?.[item.id] ? new Date(meeting.dueDates[item.id]).toLocaleDateString() : 'N/A',
-              item.status || 'Pending',
-              item.priority || 'Medium',
-          ]),
-          theme: 'striped',
-          headStyles: { fillColor: [41, 128, 185] }, // A shade of blue
-          styles: { fontSize: 10, cellPadding: 2 },
-          columnStyles: { 0: { cellWidth: 'auto' } },
-          didDrawPage: (data: any) => {
-              y_pos = data.cursor.y + 10;
-          },
-          // This will be called after the table is drawn, and we get the final y_pos
-          didParseCell: (data: any) => {
-            if (data.table.finalY) {
-              y_pos = data.table.finalY + 10;
-            }
-          }
+        startY: y_pos,
+        head: [['Task', 'Assignee', 'Due Date', 'Status', 'Priority']],
+        body: meeting.actionItems.map(item => [
+          item.text,
+          item.assignee || meeting.assignments?.[item.id] || 'N/A',
+          item.dueDate ? new Date(item.dueDate).toLocaleDateString() : (meeting.dueDates?.[item.id] ? new Date(meeting.dueDates[item.id]).toLocaleDateString() : 'N/A'),
+          item.status || 'Pending',
+          item.priority || 'Medium',
+        ]),
+        theme: 'striped',
+        headStyles: { fillColor: [41, 128, 185] },
+        styles: { fontSize: 10, cellPadding: 2 },
+        columnStyles: { 0: { cellWidth: 'auto' } },
       });
+
+      // Update y_pos based on the final Y position of the last generated table
+      // @ts-ignore – autoTable attaches metadata to the doc instance
+      y_pos = (doc as any).lastAutoTable?.finalY + 10 || y_pos + 10;
   } else {
       y_pos += 10; // add some space if no action items
   }
