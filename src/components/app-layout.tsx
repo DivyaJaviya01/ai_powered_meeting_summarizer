@@ -12,7 +12,7 @@ import {
   SidebarFooter,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { History, User, FileText, PlusCircle, ListChecks } from "lucide-react";
+import { History, User, FileText, PlusCircle, ListChecks, BarChart } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from "next/navigation";
@@ -47,6 +47,14 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     <SidebarMenuButton isActive={pathname.startsWith('/dashboard') || pathname.startsWith('/meeting')}>
                         <History />
                         All Meetings
+                    </SidebarMenuButton>
+                </Link>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+                <Link href="/analysis" className="w-full">
+                    <SidebarMenuButton isActive={pathname.startsWith('/analysis')}>
+                        <BarChart />
+                        Analysis
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>

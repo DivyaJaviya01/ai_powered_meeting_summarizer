@@ -8,7 +8,6 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Shield, ArrowLeft } from 'lucide-react';
 import Image from 'next/image';
-import LogoPNG from '../../../components/logo.png';
 
 const AdminLoginPage = () => {
   const [email, setEmail] = useState('');
@@ -55,7 +54,7 @@ const AdminLoginPage = () => {
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
           {/* Top - Brand */}
           <div className="flex items-center gap-3">
-            <Image src={LogoPNG} alt="SummarAI Logo" width={32} height={32} />
+            <Image src="/logo.png" alt="SummarAI Logo" width={32} height={32} />
             <span className="text-2xl font-bold text-foreground">
               Summar<span className="text-primary">AI</span>
             </span>
