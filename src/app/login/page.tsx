@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Shield } from 'lucide-react';
 import Image from 'next/image';
 import LogoPNG from '../../components/logo.png';
+import MeteorShower from '@/components/meteor-shower';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -44,7 +45,8 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="relative min-h-screen flex bg-gradient-to-br from-background via-background to-muted/20">
+      <MeteorShower />
       {/* Left Section - Background with Content */}
       <div className="hidden lg:flex lg:w-1/2 relative">
         {/* Blurred background effect */}
@@ -84,7 +86,7 @@ const LoginPage = () => {
 
       {/* Right Section - Login Form */}
       <div className="flex-1 flex items-center justify-center p-8">
-        <Card className="w-full max-w-md shadow-xl bg-card border-border/50">
+        <Card className="w-full max-w-md shadow-xl bg-card/60 backdrop-blur-sm border-border/50">
           <CardHeader className="text-center pb-8">
             <CardTitle className="text-2xl font-bold text-card-foreground">
               Log in to Summar<span className="text-primary">AI</span>

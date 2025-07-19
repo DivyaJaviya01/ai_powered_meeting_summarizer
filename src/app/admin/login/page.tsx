@@ -85,7 +85,7 @@ const AdminLoginPage = () => {
       
       {/* Right Section - Login Form */}
       <div className="flex-1 flex items-center justify-center p-8">
-        <Card className="w-full max-w-md shadow-xl bg-card border-border/50">
+        <Card className="w-full max-w-md shadow-xl bg-card/60 backdrop-blur-sm border-border/50">
           <CardHeader className="pb-2 flex flex-col gap-2 items-stretch">
             <div className="flex justify-start">
               <Button
