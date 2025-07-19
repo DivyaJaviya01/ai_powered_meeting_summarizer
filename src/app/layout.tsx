@@ -5,7 +5,7 @@ import { Toaster } from "@/components/ui/toaster"
 import { ThemeProvider } from '@/components/theme-provider';
 
 export const metadata: Metadata = {
-  title: 'MeetingSense',
+  title: 'SummarAI',
   description: 'AI-powered meeting assistant to summarize, extract key points, and assign action items.',
 };
 
@@ -19,7 +19,8 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+        {/* Remove old Google fonts import; include FK Grotesk / FK Display if self-hosted or via external service */}
+        {/* <link href="/fonts/fk-grotesk.css" rel="stylesheet" /> */}
       </head>
       <body className="font-body antialiased h-full">
         <ThemeProvider

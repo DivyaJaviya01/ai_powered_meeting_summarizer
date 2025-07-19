@@ -60,7 +60,7 @@ npx prisma migrate dev --name init-user-auth
   npm run genkit:dev
   ```
 
-### 6. Access the App
+### 6. Access the  r
 - Open [http://localhost:3000](http://localhost:3000) (or your configured port).
 
 ---

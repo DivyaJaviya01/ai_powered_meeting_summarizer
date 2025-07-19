@@ -12,7 +12,7 @@ import {
   SidebarFooter,
   SidebarInset,
 } from "@/components/ui/sidebar";
-import { BotMessageSquare, History, User, FileText, PlusCircle, ListChecks } from "lucide-react";
+import { History, User, FileText, PlusCircle, ListChecks } from "lucide-react";
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { usePathname } from "next/navigation";
@@ -26,8 +26,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <Sidebar>
         <SidebarHeader>
-          <div className="flex items-center gap-2">
-            <BotMessageSquare className="h-8 w-8 text-primary" />
+          <div className="flex items-center">
             <span className="text-xl font-bold font-headline text-foreground">
               Dashboard
             </span>

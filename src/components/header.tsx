@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { SidebarTrigger } from "./ui/sidebar";
 import { useRouter } from "next/navigation";
 import { Plus, Sun, Moon } from "lucide-react";
+import Image from "next/image";
+import LogoPNG from "./logo.png";
 import { useTheme } from "next-themes";
 
 export function Header() {
@@ -25,7 +27,17 @@ export function Header() {
       <div className="container flex h-14 max-w-screen-2xl items-center justify-between">
         <div className="flex items-center gap-2">
            <SidebarTrigger className="md:hidden" />
-           <h1 className="text-xl font-bold hidden md:block">MeetingSense</h1>
+           {/* Brand */}
+           <Image
+             src={LogoPNG}
+             alt="SummarAI Logo"
+             width={24}
+             height={24}
+             className="hidden md:block"
+           />
+           <h1 className="text-lg md:text-xl font-bold hidden md:block">
+             Summar<span className="text-primary">AI</span>
+           </h1>
         </div>
         <div className="flex items-center gap-2">
             <Button variant="outline" onClick={handleNewMeeting}>
