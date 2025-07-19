@@ -22,8 +22,8 @@ export default function AdminDashboard() {
                 <Link href="/admin/users">Manage Users</Link>
               </Button>
               {/* Placeholder for future admin tools */}
-              <Button asChild variant="outline" className="h-24 text-lg font-medium" disabled>
-                <span>App Settings (coming soon)</span>
+              <Button asChild variant="outline" className="h-24 text-lg font-medium">
+                <Link href="/admin/statistics">View Statistics</Link>
               </Button>
             </div>
           </CardContent>

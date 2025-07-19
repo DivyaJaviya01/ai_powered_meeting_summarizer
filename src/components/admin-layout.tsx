@@ -66,8 +66,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
-              <Link href="/admin/stats" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/stats")}> 
+              <Link href="/admin/statistics" className="w-full">
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/statistics")}> 
                   <BarChart />
                   Statistics
                 </SidebarMenuButton>
