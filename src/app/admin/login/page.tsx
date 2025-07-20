@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Shield, ArrowLeft } from 'lucide-react';
+import MeteorShower from '@/components/meteor-shower';
 import Image from 'next/image';
 import LogoPNG from '@/components/logo.png';
 
@@ -45,7 +46,8 @@ const AdminLoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="relative min-h-screen flex bg-gradient-to-br from-background via-background to-muted/20">
+      <MeteorShower />
       {/* Left Section - Background with Content */}
       <div className="hidden lg:flex lg:w-1/2 relative">
         {/* Blurred background effect */}

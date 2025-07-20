@@ -29,7 +29,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <SidebarProvider>
+    <SidebarProvider style={{ '--sidebar-width': '18rem' } as React.CSSProperties}>
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
@@ -40,35 +40,36 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           </div>
         </SidebarHeader>
         <SidebarContent>
+          <Separator className="my-3" />
           <SidebarMenu>
             <SidebarMenuItem>
               <Link href="/admin" className="w-full">
-                <SidebarMenuButton isActive={pathname === "/admin"}>
-                  <LayoutDashboard />
+                <SidebarMenuButton isActive={pathname === "/admin"} size="lg" className="h-14 text-base gap-3">
+                  <LayoutDashboard className="w-5 h-5" />
                   Overview
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <Link href="/admin/users" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/users")}> 
-                  <Users />
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/users") } size="lg" className="h-14 text-base gap-3"> 
+                  <Users className="w-5 h-5" />
                   Users
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <Link href="/admin/meetings" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/meetings")}> 
-                  <History />
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/meetings") } size="lg" className="h-14 text-base gap-3"> 
+                  <History className="w-5 h-5" />
                   Meetings
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
             <SidebarMenuItem>
               <Link href="/admin/statistics" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/statistics")}> 
-                  <BarChart />
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/statistics") } size="lg" className="h-14 text-base gap-3"> 
+                  <BarChart className="w-5 h-5" />
                   Statistics
                 </SidebarMenuButton>
               </Link>
