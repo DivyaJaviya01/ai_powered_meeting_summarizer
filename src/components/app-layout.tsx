@@ -26,56 +26,57 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
       <Sidebar className="animate-fade-in-up">
         <SidebarHeader>
-          <div className="flex items-center">
+          <div className="flex items-center gap-2">
             <span className="text-xl font-bold font-headline text-foreground group-data-[collapsible=icon]:hidden">
               Dashboard
             </span>
           </div>
         </SidebarHeader>
         <SidebarContent>
-          <SidebarMenu>
-             <SidebarMenuItem>
-                <Link href="/" className="w-full">
-                    <SidebarMenuButton isActive={pathname === '/'}>
-                        <PlusCircle />
-                        New Analysis
+          <Separator className="my-3" />
+          <SidebarMenu className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:flex-col">
+             <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+                <Link href="/" className="w-full group-data-[collapsible=icon]:w-auto">
+                    <SidebarMenuButton isActive={pathname === '/'} size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center">
+                        <PlusCircle className="w-5 h-5" />
+                        <span className="group-data-[collapsible=icon]:hidden">New Analysis</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-                <Link href="/dashboard" className="w-full">
-                    <SidebarMenuButton isActive={pathname.startsWith('/dashboard') || pathname.startsWith('/meeting')}>
-                        <History />
-                        All Meetings
+            <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+                <Link href="/dashboard" className="w-full group-data-[collapsible=icon]:w-auto">
+                    <SidebarMenuButton isActive={pathname.startsWith('/dashboard') || pathname.startsWith('/meeting')} size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center">
+                        <History className="w-5 h-5" />
+                        <span className="group-data-[collapsible=icon]:hidden">All Meetings</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-                <Link href="/analysis" className="w-full">
-                    <SidebarMenuButton isActive={pathname.startsWith('/analysis')}>
-                        <BarChart />
-                        Analysis
+            <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+                <Link href="/analysis" className="w-full group-data-[collapsible=icon]:w-auto">
+                    <SidebarMenuButton isActive={pathname.startsWith('/analysis')} size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center">
+                        <BarChart className="w-5 h-5" />
+                        <span className="group-data-[collapsible=icon]:hidden">Analysis</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
-             <SidebarMenuItem>
-                <Link href="/tasks" className="w-full">
-                    <SidebarMenuButton isActive={pathname.startsWith('/tasks')}>
-                        <ListChecks />
-                        Tasks
+             <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+                <Link href="/tasks" className="w-full group-data-[collapsible=icon]:w-auto">
+                    <SidebarMenuButton isActive={pathname.startsWith('/tasks')} size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center">
+                        <ListChecks className="w-5 h-5" />
+                        <span className="group-data-[collapsible=icon]:hidden">Tasks</span>
                     </SidebarMenuButton>
                 </Link>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-            <Separator className="my-2" />
-             <SidebarMenu>
-                <SidebarMenuItem>
-                    <Link href="/profile" className="w-full">
-                        <SidebarMenuButton isActive={pathname.startsWith('/profile')}>
-                            <User />
-                            Profile
+            <Separator className="my-2 group-data-[collapsible=icon]:hidden" />
+             <SidebarMenu className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:flex-col">
+                <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+                    <Link href="/profile" className="w-full group-data-[collapsible=icon]:w-auto">
+                        <SidebarMenuButton isActive={pathname.startsWith('/profile')} size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center">
+                            <User className="w-5 h-5" />
+                            <span className="group-data-[collapsible=icon]:hidden">Profile</span>
                         </SidebarMenuButton>
                     </Link>
                 </SidebarMenuItem>
