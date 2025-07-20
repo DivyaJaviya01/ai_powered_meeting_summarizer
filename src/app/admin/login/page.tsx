@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,8 @@ import MeteorShower from '@/components/meteor-shower';
 import Image from 'next/image';
 import LogoPNG from '@/components/logo.png';
 
-const AdminLoginPage = () => {
+// Separate component that uses useSearchParams
+const LoginFormWithParams = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -52,7 +53,7 @@ const AdminLoginPage = () => {
       <div className="hidden lg:flex lg:w-1/2 relative">
         {/* Blurred background effect */}
         <div className="absolute inset-0 bg-[url('/api/placeholder/1920/1080')] bg-cover bg-center blur-sm opacity-20"></div>
-        
+
         {/* Content overlay */}
         <div className="relative z-10 flex flex-col justify-between h-full p-12">
           {/* Top - Brand */}
@@ -62,7 +63,7 @@ const AdminLoginPage = () => {
               Summar<span className="text-primary">AI</span>
             </span>
           </div>
-          
+
           {/* Middle - Main Text */}
           <div className="flex-1 flex flex-col justify-center">
             <h1 className="text-4xl font-bold text-foreground mb-6">
@@ -72,7 +73,7 @@ const AdminLoginPage = () => {
               Manage your team's workspaces, users, and settings with SummarAI's powerful admin tools.
             </p>
           </div>
-          
+
           {/* Bottom - Footer */}
           <div className="text-sm text-muted-foreground">
             <p>©2025 SummarAI Technology Co., Ltd. All rights reserved.</p>
@@ -83,7 +84,7 @@ const AdminLoginPage = () => {
           </div>
         </div>
       </div>
-      
+
       {/* Right Section - Login Form */}
       <div className="flex-1 flex items-center justify-center p-8">
         <Card className="w-full max-w-md shadow-xl bg-card/60 backdrop-blur-sm border-border/50">
@@ -119,7 +120,7 @@ const AdminLoginPage = () => {
                 />
                 {error && <div className="text-destructive text-sm mt-1">{error}</div>}
               </div>
-              
+
               <div>
                 <Label htmlFor="password" className="text-card-foreground font-medium">Password</Label>
                 <Input
@@ -132,9 +133,9 @@ const AdminLoginPage = () => {
                   className="mt-2 h-12 bg-background border-border focus:border-primary"
                 />
               </div>
-              
+
               {success && <div className="text-accent text-sm text-center">{success}</div>}
-              
+
               <Button type="submit" className="w-full h-12 text-lg font-medium" size="lg">
                 Log in as Admin
               </Button>
@@ -153,4 +154,17 @@ const AdminLoginPage = () => {
   );
 };
 
-export default AdminLoginPage; 
+// Main component with Suspense wrapper
+const AdminLoginPage = () => {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-lg">Loading...</div>
+      </div>
+    }>
+      <LoginFormWithParams />
+    </Suspense>
+  );
+};
+
+export default AdminLoginPage;
