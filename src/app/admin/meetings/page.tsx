@@ -14,6 +14,8 @@ interface MeetingRow {
   createdAt: string;
   user: { id: number; email: string };
   _count: { actionItems: number };
+  sentimentCategory?: 'Positive' | 'Neutral' | 'Negative';
+  sentimentScore?: number;
 }
 
 export default function AdminMeetingsPage() {
@@ -61,6 +63,7 @@ export default function AdminMeetingsPage() {
                   <TableHead>User Email</TableHead>
                   <TableHead>Date</TableHead>
                   <TableHead>Items</TableHead>
+                  <TableHead>Sentiment</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -72,6 +75,18 @@ export default function AdminMeetingsPage() {
                     <TableCell>{m.user.email}</TableCell>
                     <TableCell>{new Date(m.createdAt).toLocaleDateString()}</TableCell>
                     <TableCell>{m._count.actionItems}</TableCell>
+                    <TableCell>
+                      {m.sentimentCategory ? (
+                        <span className={
+                          m.sentimentCategory === 'Positive' ? 'text-green-600' :
+                          m.sentimentCategory === 'Negative' ? 'text-red-600' : 'text-yellow-600'
+                        }>
+                          {m.sentimentCategory} {m.sentimentScore !== undefined && `(${m.sentimentScore.toFixed(2)})`}
+                        </span>
+                      ) : (
+                        'N/A'
+                      )}
+                    </TableCell>
                     <TableCell className="text-right">
                       <Button variant="outline" size="icon" asChild>
                          <a href={`/admin/meetings/${m.id}`}><Eye className="h-4 w-4"/></a>

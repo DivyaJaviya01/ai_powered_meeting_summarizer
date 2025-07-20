@@ -25,6 +25,9 @@ interface MeetingDetail {
     status: string;
     priority: string;
   }[];
+  sentimentScore?: number;
+  sentimentCategory?: 'Positive' | 'Neutral' | 'Negative';
+  negativeSegments?: string[];
 }
 
 export default function AdminMeetingDetail() {
@@ -67,6 +70,9 @@ export default function AdminMeetingDetail() {
         <CardHeader>
           <CardTitle>{meeting.title}</CardTitle>
           <CardDescription>Owner: {meeting.user.email} · {new Date(meeting.createdAt).toLocaleString()}</CardDescription>
+          {meeting.sentimentCategory && (
+            <p className="text-sm font-medium">Overall Sentiment: <span className={meeting.sentimentCategory === 'Positive' ? 'text-green-600' : meeting.sentimentCategory === 'Negative' ? 'text-red-600' : 'text-yellow-600'}>{meeting.sentimentCategory}</span> ({(meeting.sentimentScore ?? 0).toFixed(2)})</p>
+          )}
         </CardHeader>
         <CardContent className="space-y-6">
           {meeting.participants && (
@@ -79,7 +85,24 @@ export default function AdminMeetingDetail() {
           {meeting.summary && (
             <div>
               <h4 className="font-semibold">Summary</h4>
-              <p className="whitespace-pre-wrap text-muted-foreground">{meeting.summary}</p>
+              <p className="whitespace-pre-wrap text-muted-foreground">
+                {(() => {
+                  const highlightSegments = (text: string, segments: string[] = []) => {
+                    if (!segments.length) return text;
+                    let highlighted = text;
+                    segments.forEach(seg => {
+                      if (!seg) return;
+                      const escaped = seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                      const regex = new RegExp(escaped, 'gi');
+                      highlighted = highlighted.replace(regex, match => `@@HL@@${match}@@END@@`);
+                    });
+                    return highlighted.split(/@@HL@@|@@END@@/g).map((part, idx) =>
+                      (meeting.negativeSegments || []).includes(part) ? <span key={idx} className="text-red-600 font-semibold">{part}</span> : part
+                    );
+                  };
+                  return highlightSegments(meeting.summary, meeting.negativeSegments || []);
+                })()}
+              </p>
             </div>
           )}
 
