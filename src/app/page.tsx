@@ -27,6 +27,9 @@ export default function Home() {
     participants: string[];
     assignments: Record<string, string>;
     dueDates: Record<string, string>;
+    sentimentScore: number;
+    sentimentCategory: 'Positive' | 'Neutral' | 'Negative';
+    negativeSegments: string[];
   } | null>(null);
   const [isEditingActionItems, setIsEditingActionItems] = useState(false);
   const [formLoading, setFormLoading] = useState(false);
@@ -111,6 +114,9 @@ export default function Home() {
           participants,
           actionItems: actionItemsForSave,
           manualNotes: null,
+          sentimentScore: analysisResult.sentimentScore,
+          sentimentCategory: analysisResult.sentimentCategory,
+          negativeSegments: analysisResult.negativeSegments,
         }),
       });
       const data = await res.json();
@@ -171,6 +177,9 @@ export default function Home() {
            participants,
            assignments: initialAssignments,
            dueDates: {},
+           sentimentScore: result.sentimentScore ?? 0,
+           sentimentCategory: result.sentimentCategory ?? 'Neutral',
+           negativeSegments: result.negativeSegments ?? [],
          });
       }
     } catch (error) {

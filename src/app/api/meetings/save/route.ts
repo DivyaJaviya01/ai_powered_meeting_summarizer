@@ -26,7 +26,10 @@ export async function POST(req: NextRequest) {
       summary,
       participants,
       actionItems,
-      manualNotes
+      manualNotes,
+      sentimentScore,
+      sentimentCategory,
+      negativeSegments
     } = body;
 
     if (!title || !transcript || !summary) {
@@ -40,6 +43,9 @@ export async function POST(req: NextRequest) {
         summary,
         participants: participants || [],
         manualNotes: manualNotes || null,
+        sentimentScore: sentimentScore ?? null,
+        sentimentCategory: sentimentCategory ?? null,
+        negativeSegments: negativeSegments ?? [],
         // @ts-ignore – property added in next Prisma migration
         userId: decoded.userId,
         actionItems: {

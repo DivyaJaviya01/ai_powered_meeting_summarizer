@@ -39,6 +39,20 @@ export default function MeetingDetailsPage() {
   
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [loading, setLoading] = useState(true);
+  // Helper to highlight negative segments
+  const highlightSegments = (text: string, segments: string[] = []) => {
+    if (!segments.length) return text;
+    let highlighted = text;
+    segments.forEach(seg => {
+      if (!seg) return;
+      const escaped = seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'gi');
+      highlighted = highlighted.replace(regex, match => `@@HL@@${match}@@END@@`);
+    });
+    return highlighted.split(/@@HL@@|@@END@@/g).map((part, idx) =>
+      segments.includes(part) ? <span key={idx} className="text-red-600 font-semibold">{part}</span> : part
+    );
+  };
 
   const [isEditingActionItems, setIsEditingActionItems] = useState(false);
   const [editableActionItems, setEditableActionItems] = useState<ActionItem[]>([]);
@@ -94,6 +108,9 @@ export default function MeetingDetailsPage() {
           participants: updatedMeeting.participants,
           manualNotes: JSON.stringify(updatedMeeting.manualNodes || []),
           actionItems: updatedMeeting.actionItems,
+          sentimentScore: updatedMeeting.sentimentScore,
+          sentimentCategory: updatedMeeting.sentimentCategory,
+          negativeSegments: updatedMeeting.negativeSegments,
         }),
       });
       const data = await res.json();
@@ -298,6 +315,9 @@ export default function MeetingDetailsPage() {
                   <CardDescription>
                     Meeting from {new Date(meeting.createdAt).toLocaleString()}
                   </CardDescription>
+                  {meeting.sentimentCategory && (
+                    <p className="text-sm font-medium">Overall Sentiment: <span className={meeting.sentimentCategory === 'Positive' ? 'text-green-600' : meeting.sentimentCategory === 'Negative' ? 'text-red-600' : 'text-yellow-600'}>{meeting.sentimentCategory}</span> ({(meeting.sentimentScore ?? 0).toFixed(2)})</p>
+                  )}
                 </div>
                  <div className="flex gap-2">
                    <Button variant="outline" size="icon" onClick={handleDownloadPdf}>
@@ -551,7 +571,9 @@ export default function MeetingDetailsPage() {
                       </AccordionTrigger>
                       <AccordionContent>
                          <div className="max-h-60 overflow-y-auto rounded-md border bg-secondary/30 p-4">
-                           <p className="text-muted-foreground whitespace-pre-wrap">{meeting.transcript}</p>
+                           <p className="text-muted-foreground whitespace-pre-wrap">
+                             {highlightSegments(meeting.transcript, meeting.negativeSegments || [])}
+                           </p>
                          </div>
                          <Button variant="outline" size="sm" onClick={downloadTranscript} className="mt-4">
                           <Download className="mr-2 h-4 w-4" />

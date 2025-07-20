@@ -44,6 +44,9 @@ model Meeting {
   participants Json?
   actionItems ActionItem[]
   manualNotes String?      @db.LongText
+  sentimentScore Float?
+  sentimentCategory String?
+  negativeSegments Json?
   // Relation to the user who owns this meeting
   user        User         @relation(fields: [userId], references: [id])
   userId      Int

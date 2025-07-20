@@ -99,6 +99,9 @@ export default function EditMeetingPage() {
           summary: result.summary,
           participants: meeting.participants,
           manualNotes: JSON.stringify(meeting.manualNodes || []),
+          sentimentScore: result.sentimentScore,
+          sentimentCategory: result.sentimentCategory,
+          negativeSegments: result.negativeSegments,
           actionItems: result.actionItems.map(item => ({
             text: item.text,
             assignee: item.assignee,

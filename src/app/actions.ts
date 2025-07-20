@@ -3,6 +3,7 @@
 
 import { summarizeMeeting } from '@/ai/flows/summarize-meeting';
 import { detectActionItems } from '@/ai/flows/detect-action-items';
+import { analyzeSentiment } from '@/ai/flows/analyze-sentiment';
 import { transcribeAudio } from '@/ai/flows/transcribe-audio';
 
 function getErrorMessage(error: unknown): string {
@@ -24,14 +25,18 @@ export async function analyzeTranscript(transcript: string, title: string, parti
   }
 
   try {
-    const [summaryResult, actionItemsResult] = await Promise.all([
+    const [summaryResult, actionItemsResult, sentimentResult] = await Promise.all([
       summarizeMeeting({ transcript }),
       detectActionItems({ transcript, participants }),
+      analyzeSentiment({ transcript }),
     ]);
 
     return {
       summary: summaryResult.summary,
       actionItems: actionItemsResult.actionItems,
+      sentimentScore: sentimentResult.score,
+      sentimentCategory: sentimentResult.category,
+      negativeSegments: sentimentResult.negativeSegments,
     };
   } catch (error) {
     console.error('Error analyzing transcript:', error);

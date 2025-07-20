@@ -25,6 +25,9 @@ type MeetingResultsProps = {
     actionItems: ActionItem[];
     transcript: string;
     title: string;
+    sentimentScore?: number;
+    sentimentCategory?: 'Positive' | 'Neutral' | 'Negative';
+    negativeSegments?: string[];
   } | null;
   participants: string[];
   assignments: Record<string, string>;
@@ -104,7 +107,29 @@ export function MeetingResults({
     return null;
   }
 
-  const { summary, actionItems, title } = analysisResult;
+  const { summary, actionItems, title, sentimentScore, sentimentCategory, negativeSegments } = analysisResult;
+  const highlightSegments = (text: string): JSX.Element => {
+    if (!negativeSegments || negativeSegments.length === 0) return <>{text}</>;
+    let highlighted = text;
+    negativeSegments.forEach(seg => {
+      if (!seg) return;
+      const escaped = seg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(escaped, 'gi');
+      highlighted = highlighted.replace(regex, match => `@@HL@@${match}@@END@@`);
+    });
+    const parts = highlighted.split(/@@HL@@|@@END@@/g);
+    return (
+      <>
+        {parts.map((part, idx) =>
+          negativeSegments.includes(part) || part.match(/^\s*$/) ? (
+            <span key={idx} className="text-red-600 font-semibold">{part}</span>
+          ) : (
+            part
+          )
+        )}
+      </>
+    );
+  };
 
 
   return (
@@ -119,8 +144,11 @@ export function MeetingResults({
               <FileText className="h-5 w-5 text-primary" />
               Meeting Summary
             </h3>
+            {sentimentCategory && (
+              <p className="text-sm font-medium">Overall Sentiment: <span className={sentimentCategory === 'Positive' ? 'text-green-600' : sentimentCategory === 'Negative' ? 'text-red-600' : 'text-yellow-600'}>{sentimentCategory}</span> ({(sentimentScore ?? 0).toFixed(2)})</p>
+            )}
             <p className="text-muted-foreground whitespace-pre-wrap">
-              {summary}
+              {highlightSegments(summary)}
             </p>
           </div>
         )}

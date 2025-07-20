@@ -49,3 +49,7 @@ npm run dev
 
 ## Configuration
 Modify `prisma/schema.prisma` for database changes. Update AI flows in `src/ai/genkit.ts` for custom processing logic.
+
+```
+npx prisma migrate dev --name init-user-auth
+```

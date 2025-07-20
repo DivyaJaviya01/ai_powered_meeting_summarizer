@@ -63,6 +63,14 @@ export type TranscribeAudioOutput = z.infer<typeof TranscribeAudioOutputSchema>;
 export type ActionItemStatus = 'Pending' | 'In Progress' | 'Completed';
 export type ActionItemPriority = 'Low' | 'Medium' | 'High';
 
+export type SentimentCategory = 'Positive' | 'Neutral' | 'Negative';
+
+export interface SentimentResult {
+  score: number; // -1 (very negative) to 1 (very positive)
+  category: SentimentCategory;
+  negativeSegments: string[];
+}
+
 export interface ActionItem {
   id: string;
   text: string;
@@ -89,6 +97,11 @@ export interface Meeting {
   assignments?: Record<string, string>; // key is ActionItem.id
   dueDates?: Record<string, string>; // key is ActionItem.id, value is ISO date string
   manualNodes?: ManualNode[];
+
+  // Sentiment
+  sentimentScore?: number;
+  sentimentCategory?: SentimentCategory;
+  negativeSegments?: string[];
 }
 
 export interface UserProfile {

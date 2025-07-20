@@ -62,7 +62,7 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     }
 
     const body = await req.json();
-    const { title, transcript, summary, participants, actionItems, manualNotes } = body;
+    const { title, transcript, summary, participants, actionItems, manualNotes, sentimentScore, sentimentCategory, negativeSegments } = body;
 
     // Prepare scalar update fields only if provided
     const updateData: any = {};
@@ -71,6 +71,9 @@ export async function PUT(req: NextRequest, { params }: { params: { id: string }
     if (summary !== undefined) updateData.summary = summary;
     if (participants !== undefined) updateData.participants = participants;
     if (manualNotes !== undefined) updateData.manualNotes = manualNotes;
+    if (sentimentScore !== undefined) updateData.sentimentScore = sentimentScore;
+    if (sentimentCategory !== undefined) updateData.sentimentCategory = sentimentCategory;
+    if (negativeSegments !== undefined) updateData.negativeSegments = negativeSegments;
 
     // Build nested action item operations if provided
     if (Array.isArray(actionItems)) {
