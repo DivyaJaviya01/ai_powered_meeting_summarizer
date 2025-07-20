@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
@@ -80,39 +81,48 @@ export default function AdminUsersPage() {
               {users.length === 0 ? (
                 <p className="text-muted-foreground">No users found.</p>
               ) : (
-                <Table>
-                  <TableHeader>
+                <Table className="rounded-md overflow-hidden">
+                  <TableHeader className="bg-secondary/20">
                     <TableRow>
-                      <TableHead>ID</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Registered</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
+                      <TableHead className="uppercase text-xs tracking-wider">ID</TableHead>
+                      <TableHead className="uppercase text-xs tracking-wider">User</TableHead>
+                      <TableHead className="uppercase text-xs tracking-wider">Email</TableHead>
+                      <TableHead className="uppercase text-xs tracking-wider">Registered</TableHead>
+                      <TableHead className="text-right uppercase text-xs tracking-wider">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {users.map((u) => (
-                      <TableRow key={u.id}>
-                        <TableCell>{u.id}</TableCell>
-                        <TableCell>{u.name || '-'}</TableCell>
-                        <TableCell>{u.email}</TableCell>
-                        <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
-                        <TableCell className="text-right">
-                          <Button variant="destructive" size="icon" onClick={async () => {
-                            if (!confirm('Delete this user?')) return;
-                            const res = await fetch(`/api/admin/users/${u.id}`, { method: 'DELETE' });
-                            if (res.ok) {
-                              setUsers(prev => prev.filter(user => user.id !== u.id));
-                            } else {
-                              const data = await res.json();
-                              alert(data.error || 'Failed');
-                            }
-                          }}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {users.map((u) => {
+                      const initials = (u.name || u.email).split(' ').map(n => n[0]).slice(0,2).join('').toUpperCase();
+                      return (
+                        <TableRow key={u.id} className="hover:bg-secondary/10 transition-colors">
+                          <TableCell className="font-medium">{u.id}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <Avatar className="h-8 w-8">
+                                <AvatarFallback className="text-xs bg-primary/20 text-primary-foreground font-semibold">{initials}</AvatarFallback>
+                              </Avatar>
+                              <span>{u.name || '-'}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">{u.email}</TableCell>
+                          <TableCell>{new Date(u.createdAt).toLocaleDateString()}</TableCell>
+                          <TableCell className="text-right">
+                            <Button variant="destructive" size="icon" onClick={async () => {
+                              if (!confirm('Delete this user?')) return;
+                              const res = await fetch(`/api/admin/users/${u.id}`, { method: 'DELETE' });
+                              if (res.ok) {
+                                setUsers(prev => prev.filter(user => user.id !== u.id));
+                              } else {
+                                const data = await res.json();
+                                alert(data.error || 'Failed');
+                              }
+                            }}>
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      )})}
                   </TableBody>
                 </Table>
               )}

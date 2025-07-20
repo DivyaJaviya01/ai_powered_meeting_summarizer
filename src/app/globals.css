@@ -139,3 +139,9 @@ body {
     opacity: 0;
   }
 }
+
+/* Soft gradient background for cards */
+.bg-card-gradient {
+  /* Dark or light mode base color variable --card */
+  background: linear-gradient(135deg, hsl(var(--card)) 0%, hsla(0,0%,100%,0.08) 100%);
+}
