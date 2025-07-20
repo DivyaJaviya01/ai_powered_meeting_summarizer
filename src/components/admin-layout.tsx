@@ -33,8 +33,8 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
       <Sidebar>
         <SidebarHeader>
           <div className="flex items-center gap-2">
-            <ShieldHalf className="h-8 w-8 text-primary" />
-            <span className="text-xl font-bold font-headline text-foreground">
+            <ShieldHalf className="h-8 w-8 text-primary group-data-[collapsible=icon]:hidden" />
+            <span className="text-xl font-bold font-headline text-foreground group-data-[collapsible=icon]:hidden">
               Admin
             </span>
           </div>
@@ -46,7 +46,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <Link href="/admin" className="w-full">
                 <SidebarMenuButton isActive={pathname === "/admin"} size="lg" className="h-14 text-base gap-3">
                   <LayoutDashboard className="w-5 h-5" />
-                  Overview
+                  <span className="group-data-[collapsible=icon]:hidden">Overview</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
@@ -54,7 +54,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <Link href="/admin/users" className="w-full">
                 <SidebarMenuButton isActive={pathname.startsWith("/admin/users") } size="lg" className="h-14 text-base gap-3"> 
                   <Users className="w-5 h-5" />
-                  Users
+                  <span className="group-data-[collapsible=icon]:hidden">Users</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
@@ -62,7 +62,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <Link href="/admin/meetings" className="w-full">
                 <SidebarMenuButton isActive={pathname.startsWith("/admin/meetings") } size="lg" className="h-14 text-base gap-3"> 
                   <History className="w-5 h-5" />
-                  Meetings
+                  <span className="group-data-[collapsible=icon]:hidden">Meetings</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
@@ -70,15 +70,15 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <Link href="/admin/statistics" className="w-full">
                 <SidebarMenuButton isActive={pathname.startsWith("/admin/statistics") } size="lg" className="h-14 text-base gap-3"> 
                   <BarChart className="w-5 h-5" />
-                  Statistics
+                  <span className="group-data-[collapsible=icon]:hidden">Statistics</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarContent>
         <SidebarFooter>
-          <Separator className="my-2" />
-          <Button asChild variant="outline" size="sm" className="w-full justify-center">
+          <Separator className="my-2 group-data-[collapsible=icon]:hidden" />
+          <Button asChild variant="outline" size="sm" className="w-full justify-center group-data-[collapsible=icon]:hidden">
             <Link href="/logout">Log out</Link>
           </Button>
         </SidebarFooter>

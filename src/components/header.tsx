@@ -27,6 +27,7 @@ export function Header() {
       <div className="container flex h-14 max-w-screen-2xl items-center justify-between">
         <div className="flex items-center gap-2">
            <SidebarTrigger className="md:hidden" />
+           <SidebarTrigger className="hidden md:flex" />
            {/* Brand */}
            <Image
              src={LogoPNG}

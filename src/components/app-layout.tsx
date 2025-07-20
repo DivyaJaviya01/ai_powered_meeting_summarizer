@@ -24,10 +24,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <SidebarProvider>
-      <Sidebar>
+      <Sidebar className="animate-fade-in-up">
         <SidebarHeader>
           <div className="flex items-center">
-            <span className="text-xl font-bold font-headline text-foreground">
+            <span className="text-xl font-bold font-headline text-foreground group-data-[collapsible=icon]:hidden">
               Dashboard
             </span>
           </div>
