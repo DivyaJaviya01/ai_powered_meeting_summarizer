@@ -41,34 +41,34 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         </SidebarHeader>
         <SidebarContent>
           <Separator className="my-3" />
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <Link href="/admin" className="w-full">
-                <SidebarMenuButton isActive={pathname === "/admin"} size="lg" className="h-14 text-base gap-3">
+          <SidebarMenu className="group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:flex-col">
+            <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+              <Link href="/admin" className="w-full group-data-[collapsible=icon]:w-auto">
+                <SidebarMenuButton isActive={pathname === "/admin"} size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center">
                   <LayoutDashboard className="w-5 h-5" />
                   <span className="group-data-[collapsible=icon]:hidden">Overview</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <Link href="/admin/users" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/users") } size="lg" className="h-14 text-base gap-3"> 
+            <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+              <Link href="/admin/users" className="w-full group-data-[collapsible=icon]:w-auto">
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/users") } size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center"> 
                   <Users className="w-5 h-5" />
                   <span className="group-data-[collapsible=icon]:hidden">Users</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <Link href="/admin/meetings" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/meetings") } size="lg" className="h-14 text-base gap-3"> 
+            <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+              <Link href="/admin/meetings" className="w-full group-data-[collapsible=icon]:w-auto">
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/meetings") } size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center"> 
                   <History className="w-5 h-5" />
                   <span className="group-data-[collapsible=icon]:hidden">Meetings</span>
                 </SidebarMenuButton>
               </Link>
             </SidebarMenuItem>
-            <SidebarMenuItem>
-              <Link href="/admin/statistics" className="w-full">
-                <SidebarMenuButton isActive={pathname.startsWith("/admin/statistics") } size="lg" className="h-14 text-base gap-3"> 
+            <SidebarMenuItem className="group-data-[collapsible=icon]:flex group-data-[collapsible=icon]:justify-center">
+              <Link href="/admin/statistics" className="w-full group-data-[collapsible=icon]:w-auto">
+                <SidebarMenuButton isActive={pathname.startsWith("/admin/statistics") } size="lg" className="h-14 text-base gap-3 group-data-[collapsible=icon]:justify-center"> 
                   <BarChart className="w-5 h-5" />
                   <span className="group-data-[collapsible=icon]:hidden">Statistics</span>
                 </SidebarMenuButton>
@@ -81,6 +81,16 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           <Button asChild variant="outline" size="sm" className="w-full justify-center group-data-[collapsible=icon]:hidden">
             <Link href="/logout">Log out</Link>
           </Button>
+          {/* Logout icon for collapsed state */}
+          <div className="hidden group-data-[collapsible=icon]:flex justify-center">
+            <Button asChild variant="outline" size="icon" className="h-8 w-8">
+              <Link href="/logout" title="Log out">
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                </svg>
+              </Link>
+            </Button>
+          </div>
         </SidebarFooter>
       </Sidebar>
       <SidebarInset>
